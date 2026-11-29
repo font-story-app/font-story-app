@@ -828,8 +828,8 @@ const STYLE_CONTROLS = {
     { key: 'askGradR', label: 'رنگ پایان', type: 'color', def: '#ffc977' },
     { key: 'askCardC', label: 'رنگ کارت', type: 'color', def: '#ffffff' },
     { key: 'askInnerC', label: 'رنگ باکس داخلی', type: 'color', def: '#f3f3f4' },
-    { key: 'askPadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 150, step: 1, def: 66, unit: '٪', editable: true },
-    { key: 'askPadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 150, step: 1, def: 48, unit: '٪', editable: true },
+    { key: 'askPadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 150, step: 1, def: 40, unit: '٪', editable: true },
+    { key: 'askPadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 150, step: 1, def: 30, unit: '٪', editable: true },
     { key: 'askPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 58, unit: '٪', editable: true },
     { key: 'askPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 58, unit: '٪', editable: true },
     { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
@@ -10362,26 +10362,35 @@ function paintTornPaper(l, fs) {
 // from the card edge to the text (body pad + inner-box pad).
 function askWrapWidth() {
   const fs = state.size;
-  const mB = Math.max(0, sp('askPadBottom') ?? 48) / 100 * fs;
+  const mB = Math.max(0, sp('askPadBottom') ?? 30) / 100 * fs;
   const mL = Math.max(0, sp('askPadLeft') ?? 58) / 100 * fs;
   const mR = Math.max(0, sp('askPadRight') ?? 58) / 100 * fs;
   return Math.max(40, 1026 - (mB + mL) - (mB + mR));
 }
 function askLayout(fs, maxLw, blockH, lineHeight, h, cx) {
-  const mT = Math.max(0, sp('askPadTop') ?? 66) / 100 * fs;
-  const mB = Math.max(0, sp('askPadBottom') ?? 48) / 100 * fs;
+  const mT = Math.max(0, sp('askPadTop') ?? 40) / 100 * fs;
+  const mB = Math.max(0, sp('askPadBottom') ?? 30) / 100 * fs;
   const mL = Math.max(0, sp('askPadLeft') ?? 58) / 100 * fs;
   const mR = Math.max(0, sp('askPadRight') ?? 58) / 100 * fs;
   // His inner-box vertical padding (44px at his 54.72px font) is
-  // a fixed 80% of the text size, not a knob (the windowcard
-  // precedent: internal chrome pads stay fixed).
-  const innerPadY = 0.80 * fs;
+  // a fixed 40% of the text size, not a knob (the windowcard
+  // precedent: internal chrome pads stay fixed) — 44px at the
+  // default 110px text, exactly his 44px. (Was 80%: with the
+  // tall pads the card came out square; the rectangle needs the
+  // tighter box. Reza, 2026-11-29.)
+  const innerPadY = 0.40 * fs;
   // His header font 33.12px vs his body font 54.72px = 60.5% of
   // the text size; header lineHeight 1.35 is his code, not the
   // app's lineHeight slider — the header is chrome.
   const headerFs = fs * 0.605;
   const headerText = sp('askHeader') ?? 'یه سؤال بپرس';
-  const w = Math.min(Math.max(maxLw + (mB + mL) + (mB + mR), 560, sp('askCardW')), 1026);
+  // Width floor 840: his card is a FIXED 560 wide (min(92vw,
+  // 560px) at his 720 viewport), not text-hugging — scaled to
+  // the 1080 canvas (560 x 1.5). With the short default text the
+  // hugging width (633) made the card square; the fixed floor
+  // keeps it a landscape rectangle like his design. (Reza,
+  // 2026-11-29.)
+  const w = Math.min(Math.max(maxLw + (mB + mL) + (mB + mR), 840, sp('askCardW')), 1026);
   // The header text wraps at the card width minus its side pads.
   // (Measured with the header font, then restored — the layout
   // never leaks a font into draw(); draw() re-asserts the text
