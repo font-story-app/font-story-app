@@ -270,6 +270,7 @@ const STYLE_PARAMS = {
   tornPadLeft: { min: 0, max: 150 },
   tornPaperC: { color: true },
   tornShadowO: { min: 0, max: 100 },
+  askTextSize: { min: 40, max: 200 },
   askCardW: { min: 0, max: 900 },
   askCardH: { min: 0, max: 800 },
   askHeader: { text: true, max: 40 },

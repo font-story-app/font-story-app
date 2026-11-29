@@ -832,9 +832,12 @@ const STYLE_CONTROLS = {
   // text. His sizes are vw-driven at a 720px viewport (body font
   // 54.72px); the pads and the header font are % of the app's text
   // size so his proportions survive the size rail. The header text
-  // is a knob (askHeader, like musicSubtitle); the body text is
-  // the app's text. No text shadow anywhere in his code.
+  // is a knob (askHeader, like musicSubtitle); the body text has
+  // its own px knob (askTextSize, first in the sheet — Reza
+  // 2026-11-29): the size rail scales the CARD only, the knob
+  // scales the text. No text shadow anywhere in his code.
   askcard: [
+    { key: 'askTextSize', label: 'اندازه فونت متن', type: 'range', min: 40, max: 200, step: 1, def: 110, unit: 'px' },
     { key: 'askCardW', label: 'عرض کادر', type: 'range', min: 0, max: 900, step: 1, def: 0, unit: 'px' },
     { key: 'askCardH', label: 'ارتفاع کادر', type: 'range', min: 0, max: 800, step: 1, def: 0, unit: 'px' },
     { key: 'askHeader', label: 'متن سربرگ', type: 'text', def: 'یه سؤال بپرس', max: 40 },
@@ -10882,9 +10885,13 @@ function draw() {
   // «اندازه فونت متن» % knob in its sheet (the tweetTextSize /
   // quoteTextSize pattern); the body text follows the rail times
   // that %. Handbubble defaults to 85% (Reza: a bit smaller).
+  // Askcard (Reza, 2026-11-29) is the reverse of the bubbles: the
+  // body text has its own ABSOLUTE px knob (askTextSize, def 110),
+  // and the size rail scales the CARD only (its pads, header and
+  // inner-box padding all read the rail size in askLayout).
   const BUBBLE_TEXT_SIZE = { msgbubble: 'msgbubbleTextSize', dropbubble: 'dropbubbleTextSize', comicbubble: 'comicTextSize', comicbubble2: 'comic2TextSize', ovalbubble: 'ovalTextSize', curvedoval: 'curvedTextSize', angularbubble: 'angularTextSize', pixelbubble: 'pixelTextSize', handbubble: 'handTextSize', asypixelbubble: 'asyTextSize', widepixelbubble: 'wideTextSize' };
   const _bts = BUBBLE_TEXT_SIZE[state.style];
-  const textFs = state.style === 'tweet' ? fontSize * (sp('tweetTextSize') / 100) : state.style === 'quotes' ? fontSize * (sp('quoteTextSize') / 100) : _bts ? fontSize * (sp(_bts) / 100) : fontSize;
+  const textFs = state.style === 'tweet' ? fontSize * (sp('tweetTextSize') / 100) : state.style === 'quotes' ? fontSize * (sp('quoteTextSize') / 100) : state.style === 'askcard' ? sp('askTextSize') : _bts ? fontSize * (sp(_bts) / 100) : fontSize;
   const chromeFs = state.style === 'tweet' ? TWEET_CHROME_FS : state.style === 'note' ? NOTE_CHROME_FS : state.style === 'message' ? MESSAGE_CHROME_FS : fontSize;
   ctx.font = `${state.weight} ${textFs}px ${fontFamily()}`;
   // Native letter spacing where the WebView supports it (Chrome 99+,
@@ -11137,7 +11144,7 @@ function draw() {
   const glossypillL = state.style === 'glossypill' ? glossyPillLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const doodleL = state.style === 'doodle' ? doodleLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const tornpaperL = state.style === 'tornpaper' ? tornPaperLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
-  const askcardL = state.style === 'askcard' ? askLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
+  const askcardL = state.style === 'askcard' ? askLayout(fontSize, maxLw, blockH, lineHeight, h, cx) : null;
   const cartoonL = state.style === 'cartoon3dbutton' ? cartoonButtonLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   // The quotes frame is a fixed card (see quoteRefLayout): sized from
   // the reference text width and the taller of the reference / current
@@ -16941,12 +16948,13 @@ function paintAskCardSamples() {
       try {
         ctx.textBaseline = 'middle';
         // The sample text, laid out exactly like draw() does it: the
-        // card scales with the rail, like the body text. The text
+        // card scales with the rail, the body text follows its own
+        // knob (askTextSize). The text
         // wraps at askWrapWidth() (the max box width minus the
         // horizontal inset), not at the full maxWidth — otherwise
         // it would poke past the inner box in the miniature. The
         // header text is painted by paintAskCard itself.
-        const textFs = state.size;
+        const textFs = sp('askTextSize');
         ctx.font = `${state.weight} ${textFs}px ${fontFamily()}`;
         if ('letterSpacing' in ctx) ctx.letterSpacing = `${state.letterSpacing}px`;
         const lineRanges = wrapLineRanges(tr('متن شما'), askWrapWidth());
@@ -16955,7 +16963,7 @@ function paintAskCardSamples() {
         const blockH = lines.length * lineHeight;
         const maxLw = Math.max(0, ...lines.map((l) => lineWidth(l)));
         const gaps = lineRanges.map((lr, li) => justifyGap(lines[li], lineWidth(lines[li]), maxLw));
-        const askcardL = askLayout(textFs, maxLw, blockH, lineHeight, 1080, 540);
+        const askcardL = askLayout(state.size, maxLw, blockH, lineHeight, 1080, 540);
         const blockCx = 540 + askcardL.blockShift;
         // The sample's text aligns inside the inner box too (same
         // alignW rule as draw()).
@@ -17525,6 +17533,14 @@ function applyDesign(d) {
     if (state.styleParams.angularPadRight === 76) state.styleParams.angularPadRight = 40;
     if (state.styleParams.angularPadTop === 68) state.styleParams.angularPadTop = 30;
     if (state.styleParams.angularPadBottom === 80) state.styleParams.angularPadBottom = 30;
+  }
+  // Askcard used to scale its body text with the size rail (until
+  // 2026-11-29); the text now has its own px knob (askTextSize)
+  // and the rail scales the card only. Old saved askcard designs
+  // carry no askTextSize, so they reopen with the text at the
+  // current rail value — exactly how they looked before.
+  if (state.style === 'askcard') {
+    if (state.styleParams.askTextSize == null) state.styleParams.askTextSize = clampNum(state.size, 40, 200, 110);
   }
   textInput.value = state.text;
   $('colorPicker').value = flatColor(state.color);
