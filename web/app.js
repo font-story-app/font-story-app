@@ -140,6 +140,7 @@ const STYLES = [
   { id: 'sketchframe', label: 'قاب اسکچ' },
   { id: 'glossypill', label: 'کپسول براق سه‌بعدی' },
   { id: 'doodle', label: 'نشان دودل' },
+  { id: 'tornpaper', label: 'نوار کاغذ پاره' },
 ];
 
 const COLORS = ['#FFFFFF', '#1F2421', '#E6483F', '#F4D93E', '#3FA98A', '#2E7DD1',
@@ -786,6 +787,26 @@ const STYLE_CONTROLS = {
     { key: 'doodlePadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 132, unit: '٪', editable: true },
     { key: 'doodleMainC', label: 'رنگ اصلی', type: 'color', def: '#f7d44c' },
     { key: 'doodleSparkC', label: 'رنگ جرقه', type: 'color', def: '#222222' },
+    { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
+    { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
+  ],
+  // Torn paper strip (Reza, 2026-11-29 — his createTornPaperStrip
+  // code): a white strip with torn top/bottom edges and a soft
+  // drop shadow that follows the teeth. The pads are % of the font
+  // size (his vw-driven padding), CardW/CardH def 0 (hug the
+  // text). No text shadow in his code — plain dark text (#181818);
+  // the shadow lives on the PAPER (tornShadowO). His function
+  // default shadowOpacity is 0.22 (the usage example passes 0.50 —
+  // the function's own default wins).
+  tornpaper: [
+    { key: 'tornCardW', label: 'عرض کادر', type: 'range', min: 0, max: 900, step: 1, def: 0, unit: 'px' },
+    { key: 'tornCardH', label: 'ارتفاع کادر', type: 'range', min: 0, max: 800, step: 1, def: 0, unit: 'px' },
+    { key: 'tornPadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 150, step: 1, def: 62, unit: '٪', editable: true },
+    { key: 'tornPadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 150, step: 1, def: 62, unit: '٪', editable: true },
+    { key: 'tornPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 125, unit: '٪', editable: true },
+    { key: 'tornPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 125, unit: '٪', editable: true },
+    { key: 'tornPaperC', label: 'رنگ کاغذ', type: 'color', def: '#ffffff' },
+    { key: 'tornShadowO', label: 'شدت سایه', type: 'range', min: 0, max: 100, step: 1, def: 22, unit: '٪' },
     { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
     { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
   ],
@@ -3398,6 +3419,14 @@ const STYLE_PAINT = {
     // dark text on the yellow badge. The colour tab wins once
     // picked, else his #222222.
     ctx.fillStyle = state.colorTouched ? state.color : '#222222';
+    drawWords(line, cx, y);
+  },
+  tornpaper: (line, cx, y, visLw, fs) => {
+    // No text shadow in his createTornPaperStrip code — plain
+    // sharp dark text on the white paper (the drop shadow lives
+    // on the paper itself). The colour tab wins once picked,
+    // else his #181818.
+    ctx.fillStyle = state.colorTouched ? state.color : '#181818';
     drawWords(line, cx, y);
   },
   brushstroke: (line, cx, y) => {
@@ -10206,6 +10235,94 @@ function paintDoodle(l, fs) {
   ctx.restore();
 }
 
+// Torn paper strip (Reza 2026-11-29 — his createTornPaperStrip
+// code): his updateGeometry math, ported verbatim as a pure
+// function of the box size (no DOM, no ResizeObserver). The top
+// and bottom tear coordinates are normalized 0..100, exactly as
+// he measured them off the reference image; the tear amplitude
+// is capped at 18px (h * 0.115). The left and right edges are
+// straight (the path closes with Z). No randomness, no cache.
+const TORN_TOP = [
+  [0.0, 9.2], [2.4, 5.8], [5.1, 7.6], [7.2, 9.6], [10.4, 6.8],
+  [12.8, 4.2], [15.5, 6.6], [18.8, 6.6], [21.4, 4.8], [24.2, 7.4],
+  [27.2, 4.6], [30.1, 7.2], [33.4, 4.8], [36.2, 6.8], [39.6, 4.2],
+  [43.4, 3.6], [46.8, 4.6], [49.8, 2.8], [52.8, 5.4], [56.8, 2.2],
+  [60.2, 4.4], [63.0, 2.4], [65.6, 5.6], [68.8, 3.6], [71.2, 5.4],
+  [74.4, 3.6], [78.0, 3.0], [81.6, 1.8], [84.6, 3.2], [88.6, 0.2],
+  [92.0, 2.8], [94.8, 1.2], [97.4, 2.2], [99.6, 2.0]
+];
+const TORN_BOTTOM = [
+  [100.0, 95.8], [97.6, 97.6], [94.8, 95.4], [91.4, 98.0], [88.4, 94.8],
+  [85.4, 97.4], [82.8, 96.2], [79.4, 98.4], [76.4, 95.4], [73.0, 97.8],
+  [69.4, 96.2], [65.8, 99.0], [62.4, 96.8], [59.0, 99.6], [56.0, 97.2],
+  [53.0, 98.8], [49.4, 97.2], [46.0, 99.6], [42.6, 97.2], [39.2, 99.2],
+  [36.0, 96.4], [33.0, 99.2], [29.4, 98.0], [26.0, 99.4], [22.4, 97.8],
+  [19.4, 98.6], [16.0, 97.4], [12.4, 100.0], [9.0, 98.4], [6.0, 99.2],
+  [3.2, 97.6], [0.4, 99.4]
+];
+function tornPaperPath(w, h) {
+  const tearAmp = Math.min(18, h * 0.115);
+  const topBase = 2;
+  const botBase = h - tearAmp - 2;
+  const pts = [];
+  for (let i = 0; i < TORN_TOP.length; i++) {
+    const [nx, ny] = TORN_TOP[i];
+    pts.push([(nx / 100) * w, topBase + (ny / 10) * tearAmp]);
+  }
+  for (let i = 0; i < TORN_BOTTOM.length; i++) {
+    const [nx, ny] = TORN_BOTTOM[i];
+    pts.push([(nx / 100) * w, botBase + ((ny - 94) / 6) * tearAmp]);
+  }
+  return pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ') + ' Z';
+}
+// The wrap cap (the angularWrapWidth pattern): the text wraps at
+// the max box width (1026) minus the side pads — so a long text
+// never pokes past the strip's straight sides.
+function tornWrapWidth() {
+  const fs = state.size;
+  const mL = Math.max(0, sp('tornPadLeft') ?? 125) / 100 * fs;
+  const mR = Math.max(0, sp('tornPadRight') ?? 125) / 100 * fs;
+  return Math.max(40, 1026 - mL - mR);
+}
+function tornPaperLayout(fs, maxLw, blockH, lineHeight, h, cx) {
+  const mL = Math.max(0, sp('tornPadLeft') ?? 125) / 100 * fs;
+  const mR = Math.max(0, sp('tornPadRight') ?? 125) / 100 * fs;
+  const mT = Math.max(0, sp('tornPadTop') ?? 62) / 100 * fs;
+  const mB = Math.max(0, sp('tornPadBottom') ?? 62) / 100 * fs;
+  // His strip minWidth (590px) is the box floor; the 178px
+  // minHeight floor only binds at small rail values (one line at
+  // fs 110 is already ~290px tall). Extra CardH stretches the
+  // strip; the floor slack splits evenly, so the text stays
+  // centred.
+  const w = Math.min(Math.max(maxLw + mL + mR, 590, sp('tornCardW')), 1026);
+  const extraH = Math.max(0, (sp('tornCardH') ?? 0) - (blockH + mT + mB));
+  const boxH = Math.max(blockH + mT + mB + extraH, 178);
+  const slack = boxH - (blockH + mT + mB);
+  const effPadTop = mT + slack / 2;
+  const effPadBottom = mB + slack / 2;
+  const blockShift = (mL - mR) / 2;
+  return {
+    x: cx - w / 2, y: h / 2 - blockH / 2 - effPadTop, w, h: boxH,
+    padX: (mL + mR) / 2, padLeft: mL, padRight: mR, padTop: effPadTop, padBottom: effPadBottom, blockShift,
+  };
+}
+function paintTornPaper(l, fs) {
+  const paperC = sp('tornPaperC') ?? '#ffffff';
+  const o = (sp('tornShadowO') ?? 22) / 100;
+  ctx.save();
+  ctx.translate(l.x, l.y);
+  // His SVG drop-shadow(0px 6px 10px rgba(0,0,0,o)): a canvas
+  // shadow on the fill follows the torn silhouette the same way.
+  if (o > 0) {
+    ctx.shadowColor = `rgba(0, 0, 0, ${o})`;
+    ctx.shadowOffsetY = 6;
+    ctx.shadowBlur = 10;
+  }
+  ctx.fillStyle = paperC;
+  ctx.fill(new Path2D(tornPaperPath(l.w, l.h)));
+  ctx.restore();
+}
+
 // The quotes frame layout (Reza 2026-11-23 — his createQuoteFrameStyle
 // code): a teal rounded frame drawn as TWO stroked paths (not a closed
 // rect) with a gap in the top edge and a gap in the bottom edge, a pair
@@ -10392,7 +10509,7 @@ function draw() {
   // Angular bubble: the text wraps inside the white body (see
   // angularWrapWidth) — the body is only 0.6258 of the box, so a
   // line wrapped at the canvas width would outgrow it.
-  const wrapWidth = quoteRef ? quoteRef.refMaxLw : state.style === 'angularbubble' ? angularWrapWidth() : state.style === 'handbubble' ? handWrapWidth() : state.style === 'sketchframe' ? sketchWrapWidth() : state.style === 'glossypill' ? glossyWrapWidth() : state.style === 'doodle' ? doodleWrapWidth() : maxWidth;
+  const wrapWidth = quoteRef ? quoteRef.refMaxLw : state.style === 'angularbubble' ? angularWrapWidth() : state.style === 'handbubble' ? handWrapWidth() : state.style === 'sketchframe' ? sketchWrapWidth() : state.style === 'glossypill' ? glossyWrapWidth() : state.style === 'doodle' ? doodleWrapWidth() : state.style === 'tornpaper' ? tornWrapWidth() : maxWidth;
   const lineRanges = wrapLineRanges(state.text || '…', wrapWidth);
   const lines = lineRanges.map((r) => r.text);
   const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
@@ -10626,6 +10743,7 @@ function draw() {
   const sketchframeL = state.style === 'sketchframe' ? sketchFrameLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const glossypillL = state.style === 'glossypill' ? glossyPillLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const doodleL = state.style === 'doodle' ? doodleLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
+  const tornpaperL = state.style === 'tornpaper' ? tornPaperLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   // The quotes frame is a fixed card (see quoteRefLayout): sized from
   // the reference text width and the taller of the reference / current
   // block height, so the sliders never move it — only the text inside
@@ -10636,7 +10754,7 @@ function draw() {
     const L = quoteFrameLayout(QUOTE_REF_FS, quoteRef.refMaxLw, Math.max(quoteRef.refBlockH, blockH));
     return { L, w: L.bw, h: L.bh, padX: L.framePadX, blockShift: 0, y: h / 2 - L.bh / 2, x: cx - L.bw / 2 };
   })() : null;
-  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || doodleL || quotesL;
+  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || doodleL || tornpaperL || quotesL;
   // Box styles (squarebox/lightbox/gradline) have no frame layout:
   // their side pads are read here so the text centres in the box's
   // inner width, and the box paint below reuses them.
@@ -10649,7 +10767,7 @@ function draw() {
   // itself stays centred). alignW is maxLw for every other style, so
   // the three call sites below (line anchor, caret, editor) are
   // unchanged for them.
-  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || doodleL || quotesL;
+  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || doodleL || tornpaperL || quotesL;
   const alignW = bubbleL ? bubbleL.w - (bubbleL.padLeft ?? bubbleL.padX) - (bubbleL.padRight ?? bubbleL.padX) : maxLw;
   lastBlock = {
     cx, cy: frameL ? frameL.y + frameL.h / 2 : h / 2,
@@ -10920,6 +11038,7 @@ function draw() {
   if (sketchframeL) paintSketchFrame(sketchframeL, textFs);
   if (glossypillL) paintGlossyPill(glossypillL, textFs);
   if (doodleL) paintDoodle(doodleL, textFs);
+  if (tornpaperL) paintTornPaper(tornpaperL, textFs);
 
   // Re-assert the text font state before painting the lines: the card
   // paints above may change ctx.font for their chrome (the glass
@@ -11084,7 +11203,7 @@ function syncEditorLayout(fontSize, lineHeight, blockH, maxLw, shift = 0) {
 function redraw() {
   // Wait for webfonts so the canvas uses the real font, not a fallback.
   if (document.fonts?.load) {
-    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintOliveSplatterSamples(); paintTealMarkerSamples(); paintSlateScallopSamples(); paintSketchFrameSamples(); paintGlossyPillSamples(); paintDoodleSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
+    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintOliveSplatterSamples(); paintTealMarkerSamples(); paintSlateScallopSamples(); paintSketchFrameSamples(); paintGlossyPillSamples(); paintDoodleSamples(); paintTornPaperSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
   }
   draw();
   paintStickerSamples();
@@ -11115,6 +11234,7 @@ function redraw() {
   paintSketchFrameSamples();
   paintGlossyPillSamples();
   paintDoodleSamples();
+  paintTornPaperSamples();
   paintBrushSamples();
   paintQuotesSamples();
   paintPinSamples();
@@ -11688,6 +11808,7 @@ function buildStylePicker() {
       if (item.id === 'sketchframe') return '<canvas class="sample-canvas sample-canvas-sketchframe" width="190" height="120"></canvas>';
       if (item.id === 'glossypill') return '<canvas class="sample-canvas sample-canvas-glossypill" width="190" height="120"></canvas>';
       if (item.id === 'doodle') return '<canvas class="sample-canvas sample-canvas-doodle" width="190" height="120"></canvas>';
+      if (item.id === 'tornpaper') return '<canvas class="sample-canvas sample-canvas-tornpaper" width="190" height="120"></canvas>';
       if (item.id === 'pin') return '<canvas class="sample-canvas sample-canvas-pin" width="190" height="120"></canvas>';
       if (item.id === 'music') return '<canvas class="sample-canvas sample-canvas-music" width="190" height="120"></canvas>';
       if (item.id === 'frame') return '<canvas class="sample-canvas sample-canvas-frame" width="190" height="120"></canvas>';
@@ -16179,6 +16300,72 @@ function paintDoodleSamples() {
       // If painting fails, fall back to the CSS approximation.
       const span = document.createElement('span');
       span.className = 'sample-doodle';
+      span.textContent = tr('متن شما');
+      cv.replaceWith(span);
+    }
+  }
+}
+
+function paintTornPaperSamples() {
+  for (const cv of document.querySelectorAll('#stylePicker canvas.sample-canvas-tornpaper')) {
+    try {
+      const sctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      sctx.clearRect(0, 0, W, H);
+      const prevCtx = ctx;
+      ctx = sctx;
+      try {
+        ctx.textBaseline = 'middle';
+        // The sample text, laid out exactly like draw() does it: the
+        // strip scales with the rail, like the body text. The text
+        // wraps at tornWrapWidth() (the max box width minus the
+        // side pads), not at the full maxWidth — otherwise it would
+        // poke past the strip's straight sides in the miniature.
+        const textFs = state.size;
+        ctx.font = `${state.weight} ${textFs}px ${fontFamily()}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${state.letterSpacing}px`;
+        const lineRanges = wrapLineRanges(tr('متن شما'), tornWrapWidth());
+        const lines = lineRanges.map((r) => r.text);
+        const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
+        const blockH = lines.length * lineHeight;
+        const maxLw = Math.max(0, ...lines.map((l) => lineWidth(l)));
+        const gaps = lineRanges.map((lr, li) => justifyGap(lines[li], lineWidth(lines[li]), maxLw));
+        const tornpaperL = tornPaperLayout(textFs, maxLw, blockH, lineHeight, 1080, 540);
+        const blockCx = 540 + tornpaperL.blockShift;
+        // The sample's text aligns inside the strip too (same alignW
+        // rule as draw()).
+        const alignW = tornpaperL.w - tornpaperL.padLeft - tornpaperL.padRight;
+        // Fit the whole strip INTO the sample canvas, centred,
+        // keeping the aspect — a uniform scale, so nothing is
+        // squashed.
+        const s = Math.min(W / tornpaperL.w, H / tornpaperL.h);
+        const cardCx = tornpaperL.x + tornpaperL.w / 2, cardCy = tornpaperL.y + tornpaperL.h / 2;
+        ctx.save();
+        try {
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(s, s);
+          ctx.translate(-cardCx, -cardCy);
+          paintTornPaper(tornpaperL, textFs);
+          let y = 1080 / 2 - blockH / 2 + lineHeight / 2;
+          for (let li = 0; li < lines.length; li++) {
+            const line = lines[li];
+            const lw = lineWidth(line);
+            const lcx = alignCx(lw, alignW, line, gaps[li], blockCx);
+            const visLw = lw + gaps[li] * Math.max(0, line.split(' ').filter((w) => w !== '').length - 1);
+            lineJustifyGap = gaps[li];
+            STYLE_PAINT.tornpaper(line, lcx, y, visLw, textFs);
+            y += lineHeight;
+          }
+        } finally {
+          ctx.restore();
+        }
+      } finally {
+        ctx = prevCtx;
+      }
+    } catch {
+      // If painting fails, fall back to the CSS approximation.
+      const span = document.createElement('span');
+      span.className = 'sample-tornpaper';
       span.textContent = tr('متن شما');
       cv.replaceWith(span);
     }
