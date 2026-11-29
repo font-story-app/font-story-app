@@ -68,6 +68,7 @@ const STYLES = [
   { id: 'purplezigzag', label: 'براش بنفش زیگزاگ' },
   { id: 'greenbrush', label: 'براش سبز' },
   { id: 'redgrunge', label: 'گرانج قرمز' },
+  { id: 'tealmarker', label: 'ماژیک مورب سبزآبی' },
   { id: 'slatescallop', label: 'براش اسلیت موج‌دار' },
   { id: 'neon', label: 'نئون' },
   { id: 'glassoutline', label: 'شیشه دورخط' },
@@ -688,6 +689,24 @@ const STYLE_CONTROLS = {
     { key: 'slateScallopPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 120, unit: '٪', editable: true },
     { key: 'slateScallopPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 120, unit: '٪', editable: true },
     { key: 'slateScallopShadowO', label: 'شدت سایه', type: 'range', min: 0, max: 100, step: 1, def: 52, unit: '٪' },
+    { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
+    { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
+  ],
+  // Teal diagonal marker banner (Reza, 2026-11-29 — his
+  // createTealDiagonalMarkerBanner code): ONE SVG path — a wavy
+  // left edge, diagonal marker teeth (/) along the top, 5
+  // clusters of dry-brush fringes on the right, diagonal teeth
+  // along the bottom — plus 10 dry flecks along the right edge.
+  // Drawn with Path2D under a translate/scale (his SVG
+  // preserveAspectRatio="none" stretch). Same knobs as the other
+  // brush bands; pads 72/72/114/114 (his width 720, aspect 900/450).
+  tealmarker: [
+    { key: 'tealMarkerC', label: 'رنگ براش', type: 'color', def: '#6da89b' },
+    { key: 'tealMarkerPadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 150, step: 1, def: 72, unit: '٪', editable: true },
+    { key: 'tealMarkerPadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 150, step: 1, def: 72, unit: '٪', editable: true },
+    { key: 'tealMarkerPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 114, unit: '٪', editable: true },
+    { key: 'tealMarkerPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 114, unit: '٪', editable: true },
+    { key: 'tealMarkerShadowO', label: 'شدت سایه', type: 'range', min: 0, max: 100, step: 1, def: 52, unit: '٪' },
     { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
     { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
   ],
@@ -3213,6 +3232,31 @@ const STYLE_PAINT = {
     // 0 0.03em 0.05em rgba(0,0,0,min(1,shadowOpacity+0.15)).
     // Two drawWords passes, each wrapped in save/restore.
     const o = (sp('slateScallopShadowO') ?? 52) / 100;
+    const fill = state.colorTouched ? state.color : '#FFFFFF';
+    ctx.save();
+    ctx.shadowColor = `rgba(0, 0, 0, ${o})`;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = fs * 0.08;
+    ctx.shadowBlur = fs * 0.14;
+    ctx.fillStyle = fill;
+    drawWords(line, cx, y);
+    ctx.restore();
+    ctx.save();
+    ctx.shadowColor = `rgba(0, 0, 0, ${Math.min(1, o + 0.15)})`;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = fs * 0.03;
+    ctx.shadowBlur = fs * 0.05;
+    ctx.fillStyle = fill;
+    drawWords(line, cx, y);
+    ctx.restore();
+  },
+  tealmarker: (line, cx, y, visLw, fs) => {
+    // Same two-layer black text-shadow as the other brush bands
+    // (his createTealDiagonalMarkerBanner textShadow is identical):
+    // 0 0.08em 0.14em rgba(0,0,0,shadowOpacity) and
+    // 0 0.03em 0.05em rgba(0,0,0,min(1,shadowOpacity+0.15)).
+    // Two drawWords passes, each wrapped in save/restore.
+    const o = (sp('tealMarkerShadowO') ?? 52) / 100;
     const fill = state.colorTouched ? state.color : '#FFFFFF';
     ctx.save();
     ctx.shadowColor = `rgba(0, 0, 0, ${o})`;
@@ -9264,6 +9308,58 @@ function paintRedGrunge(l, fs) {
   const tex = getRedGrungeTexture(sp('redGrungeC'));
   ctx.drawImage(tex, l.x, l.y, l.w, l.h);
 }
+// Teal diagonal marker banner (Reza 2026-11-29 — his
+// createTealDiagonalMarkerBanner code): his ONE main path verbatim
+// (wavy left edge, diagonal marker teeth on top, 5 dry-brush
+// fringe clusters on the right, diagonal teeth on the bottom)
+// plus his 10 dry flecks along the right edge, drawn with Path2D
+// under a translate/scale — his SVG's preserveAspectRatio="none"
+// stretch. No randomness, no cache.
+const TEAL_MARKER_PATH = 'M 86 356 C 76 346, 75 326, 82 312 C 71 298, 72 276, 83 262 C 70 245, 71 220, 84 205 C 72 190, 72 166, 84 152 C 74 136, 76 116, 87 104 C 86 92, 95 82, 108 82 L 116 97 L 138 80 C 142 77, 148 79, 149 85 L 153 96 L 176 76 C 181 73, 187 76, 188 82 L 192 94 L 214 74 C 219 71, 226 74, 227 80 L 231 92 L 254 71 C 259 68, 266 71, 267 78 L 271 91 L 295 72 C 300 69, 307 72, 308 78 L 312 91 L 336 74 C 341 71, 348 74, 349 80 L 353 93 L 378 73 C 383 70, 390 73, 391 79 L 395 90 L 420 71 C 425 68, 432 71, 433 77 L 437 90 L 463 70 C 468 67, 475 70, 476 77 L 480 90 L 506 69 C 511 66, 518 69, 519 76 L 523 89 L 550 68 C 555 65, 563 68, 564 75 L 568 88 L 594 67 C 600 64, 607 67, 608 74 L 612 88 L 638 68 C 644 65, 651 68, 652 75 L 656 89 L 682 69 C 688 66, 695 69, 696 76 L 700 89 L 726 67 C 733 64, 745 66, 748 75 L 754 94 L 774 84 C 779 82, 784 87, 782 94 L 776 105 L 818 92 C 823 91, 825 97, 819 101 L 801 109 L 833 103 C 839 102, 840 109, 833 113 L 807 123 L 826 123 C 831 124, 830 130, 823 132 L 778 148 L 814 139 C 820 138, 822 144, 816 148 L 798 156 L 825 154 C 831 154, 831 161, 824 164 L 788 179 L 813 179 C 818 180, 817 186, 810 189 L 778 202 L 823 190 C 829 189, 831 196, 824 200 L 804 209 L 834 207 C 840 207, 840 214, 832 217 L 794 231 L 818 232 C 823 233, 822 239, 814 242 L 774 256 L 817 247 C 823 246, 825 253, 818 257 L 799 266 L 830 266 C 836 267, 836 274, 828 278 L 794 291 L 822 295 C 827 296, 826 303, 818 306 L 786 317 L 810 318 C 815 319, 814 326, 807 329 L 788 336 L 799 343 C 802 347, 797 354, 789 354 L 764 355 L 756 368 C 752 374, 744 374, 742 367 L 738 355 L 714 375 C 709 379, 701 376, 700 370 L 696 356 L 672 377 C 667 381, 659 378, 658 371 L 654 358 L 629 378 C 624 382, 616 379, 615 372 L 611 359 L 586 379 C 581 383, 573 380, 572 373 L 568 360 L 543 380 C 538 384, 530 381, 529 374 L 525 361 L 500 381 C 495 385, 487 382, 486 375 L 482 361 L 457 380 C 452 384, 444 381, 443 374 L 439 360 L 414 380 C 409 384, 401 381, 400 374 L 396 361 L 371 382 C 366 386, 358 383, 357 376 L 353 362 L 328 381 C 323 385, 315 382, 314 375 L 310 361 L 285 382 C 280 386, 272 383, 271 376 L 267 362 L 242 381 C 237 385, 229 382, 228 375 L 224 361 L 199 381 C 194 385, 186 382, 185 375 L 181 360 L 156 378 C 151 382, 143 379, 142 372 L 138 358 L 116 374 C 110 378, 102 375, 101 368 L 97 357 Z';
+const TEAL_MARKER_FLECKS = [
+  { cx: 836, cy: 96, rx: 5.5, ry: 2.1, rot: -22 },
+  { cx: 842, cy: 118, rx: 4.5, ry: 1.8, rot: -20 },
+  { cx: 834, cy: 145, rx: 6.2, ry: 2.0, rot: -24 },
+  { cx: 838, cy: 170, rx: 4.2, ry: 1.7, rot: -18 },
+  { cx: 844, cy: 198, rx: 5.8, ry: 2.1, rot: -22 },
+  { cx: 837, cy: 224, rx: 4.8, ry: 1.8, rot: -20 },
+  { cx: 840, cy: 254, rx: 5.6, ry: 2.0, rot: -23 },
+  { cx: 843, cy: 284, rx: 4.6, ry: 1.8, rot: -19 },
+  { cx: 830, cy: 310, rx: 5.2, ry: 2.0, rot: -21 },
+  { cx: 816, cy: 334, rx: 4.2, ry: 1.8, rot: -18 },
+];
+function tealMarkerLayout(fs, maxLw, blockH, lineHeight, h, cx) {
+  const padLeft = Math.max(0, (sp('tealMarkerPadLeft') ?? 114) / 100) * fs;
+  const padRight = Math.max(0, (sp('tealMarkerPadRight') ?? 114) / 100) * fs;
+  const padX = (padLeft + padRight) / 2;
+  const padTop = Math.max(0, (sp('tealMarkerPadTop') ?? 72) / 100) * fs;
+  const padBottom = Math.max(0, (sp('tealMarkerPadBottom') ?? 72) / 100) * fs;
+  const w = Math.min(Math.max(maxLw + padLeft + padRight, 720), 1026);
+  const hh = blockH + padTop + padBottom;
+  const blockShift = (padLeft - padRight) / 2;
+  return {
+    x: cx - w / 2, y: h / 2 - blockH / 2 - padTop, w, h: hh,
+    padX, padLeft, padRight, padTop, padBottom, blockShift,
+  };
+}
+function paintTealMarker(l, fs) {
+  // His SVG shapes, drawn with Path2D under a translate/scale —
+  // the viewBox is 900x450 and the band stretches non-uniformly
+  // to the box, exactly like his preserveAspectRatio="none" SVG.
+  // His ellipse rotate() transform is the canvas ellipse rotation
+  // parameter (rotated about the ellipse centre, same thing).
+  ctx.save();
+  ctx.translate(l.x, l.y);
+  ctx.scale(l.w / 900, l.h / 450);
+  ctx.fillStyle = sp('tealMarkerC');
+  ctx.fill(new Path2D(TEAL_MARKER_PATH));
+  for (const f of TEAL_MARKER_FLECKS) {
+    ctx.beginPath();
+    ctx.ellipse(f.cx, f.cy, f.rx, f.ry, f.rot * Math.PI / 180, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
 function slateScallopLayout(fs, maxLw, blockH, lineHeight, h, cx) {
   const padLeft = Math.max(0, (sp('slateScallopPadLeft') ?? 120) / 100) * fs;
   const padRight = Math.max(0, (sp('slateScallopPadRight') ?? 120) / 100) * fs;
@@ -9700,6 +9796,7 @@ function draw() {
   const purpleZigzagL = state.style === 'purplezigzag' ? purpleZigzagLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const greenBrushL = state.style === 'greenbrush' ? greenBrushLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const redGrungeL = state.style === 'redgrunge' ? redGrungeLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
+  const tealMarkerL = state.style === 'tealmarker' ? tealMarkerLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const slateScallopL = state.style === 'slatescallop' ? slateScallopLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   // The quotes frame is a fixed card (see quoteRefLayout): sized from
   // the reference text width and the taller of the reference / current
@@ -9711,7 +9808,7 @@ function draw() {
     const L = quoteFrameLayout(QUOTE_REF_FS, quoteRef.refMaxLw, Math.max(quoteRef.refBlockH, blockH));
     return { L, w: L.bw, h: L.bh, padX: L.framePadX, blockShift: 0, y: h / 2 - L.bh / 2, x: cx - L.bw / 2 };
   })() : null;
-  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || slateScallopL || quotesL;
+  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || tealMarkerL || slateScallopL || quotesL;
   // Box styles (squarebox/lightbox/gradline) have no frame layout:
   // their side pads are read here so the text centres in the box's
   // inner width, and the box paint below reuses them.
@@ -9724,7 +9821,7 @@ function draw() {
   // itself stays centred). alignW is maxLw for every other style, so
   // the three call sites below (line anchor, caret, editor) are
   // unchanged for them.
-  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || slateScallopL || quotesL;
+  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || tealMarkerL || slateScallopL || quotesL;
   const alignW = bubbleL ? bubbleL.w - (bubbleL.padLeft ?? bubbleL.padX) - (bubbleL.padRight ?? bubbleL.padX) : maxLw;
   lastBlock = {
     cx, cy: frameL ? frameL.y + frameL.h / 2 : h / 2,
@@ -9989,6 +10086,7 @@ function draw() {
   if (purpleZigzagL) paintPurpleZigzag(purpleZigzagL, textFs);
   if (greenBrushL) paintGreenBrush(greenBrushL, textFs);
   if (redGrungeL) paintRedGrunge(redGrungeL, textFs);
+  if (tealMarkerL) paintTealMarker(tealMarkerL, textFs);
   if (slateScallopL) paintSlateScallop(slateScallopL, textFs);
 
   // Re-assert the text font state before painting the lines: the card
@@ -10154,7 +10252,7 @@ function syncEditorLayout(fontSize, lineHeight, blockH, maxLw, shift = 0) {
 function redraw() {
   // Wait for webfonts so the canvas uses the real font, not a fallback.
   if (document.fonts?.load) {
-    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintSlateScallopSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
+    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintTealMarkerSamples(); paintSlateScallopSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
   }
   draw();
   paintStickerSamples();
@@ -10179,6 +10277,7 @@ function redraw() {
   paintPurpleZigzagSamples();
   paintGreenBrushSamples();
   paintRedGrungeSamples();
+  paintTealMarkerSamples();
   paintSlateScallopSamples();
   paintBrushSamples();
   paintQuotesSamples();
@@ -10747,6 +10846,7 @@ function buildStylePicker() {
       if (item.id === 'purplezigzag') return '<canvas class="sample-canvas sample-canvas-purplezigzag" width="190" height="120"></canvas>';
       if (item.id === 'greenbrush') return '<canvas class="sample-canvas sample-canvas-greenbrush" width="190" height="120"></canvas>';
       if (item.id === 'redgrunge') return '<canvas class="sample-canvas sample-canvas-redgrunge" width="190" height="120"></canvas>';
+      if (item.id === 'tealmarker') return '<canvas class="sample-canvas sample-canvas-tealmarker" width="190" height="120"></canvas>';
       if (item.id === 'slatescallop') return '<canvas class="sample-canvas sample-canvas-slatescallop" width="190" height="120"></canvas>';
       if (item.id === 'pin') return '<canvas class="sample-canvas sample-canvas-pin" width="190" height="120"></canvas>';
       if (item.id === 'music') return '<canvas class="sample-canvas sample-canvas-music" width="190" height="120"></canvas>';
@@ -14851,6 +14951,69 @@ function paintRedGrungeSamples() {
       // If painting fails, fall back to the CSS approximation.
       const span = document.createElement('span');
       span.className = 'sample-redgrunge';
+      span.textContent = tr('متن شما');
+      cv.replaceWith(span);
+    }
+  }
+}
+function paintTealMarkerSamples() {
+  for (const cv of document.querySelectorAll('#stylePicker canvas.sample-canvas-tealmarker')) {
+    try {
+      const sctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      sctx.clearRect(0, 0, W, H);
+      const prevCtx = ctx;
+      ctx = sctx;
+      try {
+        ctx.textBaseline = 'middle';
+        // The sample text, laid out exactly like draw() does it: the
+        // band scales with the rail, like the body text.
+        const textFs = state.size;
+        ctx.font = `${state.weight} ${textFs}px ${fontFamily()}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${state.letterSpacing}px`;
+        const lineRanges = wrapLineRanges(tr('متن شما'), 1080 - 160);
+        const lines = lineRanges.map((r) => r.text);
+        const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
+        const blockH = lines.length * lineHeight;
+        const maxLw = Math.max(0, ...lines.map((l) => lineWidth(l)));
+        const gaps = lineRanges.map((lr, li) => justifyGap(lines[li], lineWidth(lines[li]), maxLw));
+        const tealMarkerL = tealMarkerLayout(textFs, maxLw, blockH, lineHeight, 1080, 540);
+        const blockCx = 540 + tealMarkerL.blockShift;
+        // The sample's text aligns inside the band too (same alignW
+        // rule as draw()).
+        const alignW = tealMarkerL.w - tealMarkerL.padLeft - tealMarkerL.padRight;
+        // Fit the whole band INTO the sample canvas, centred, keeping
+        // the aspect — a uniform scale, so nothing is squashed. The
+        // band has no offset shadow copy, so the fit counts only the
+        // band itself.
+        const s = Math.min(W / tealMarkerL.w, H / tealMarkerL.h);
+        const cardCx = tealMarkerL.x + tealMarkerL.w / 2, cardCy = tealMarkerL.y + tealMarkerL.h / 2;
+        ctx.save();
+        try {
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(s, s);
+          ctx.translate(-cardCx, -cardCy);
+          paintTealMarker(tealMarkerL, textFs);
+          let y = 1080 / 2 - blockH / 2 + lineHeight / 2;
+          for (let li = 0; li < lines.length; li++) {
+            const line = lines[li];
+            const lw = lineWidth(line);
+            const lcx = alignCx(lw, alignW, line, gaps[li], blockCx);
+            const visLw = lw + gaps[li] * Math.max(0, line.split(' ').filter((w) => w !== '').length - 1);
+            lineJustifyGap = gaps[li];
+            STYLE_PAINT.tealmarker(line, lcx, y, visLw, textFs);
+            y += lineHeight;
+          }
+        } finally {
+          ctx.restore();
+        }
+      } finally {
+        ctx = prevCtx;
+      }
+    } catch {
+      // If painting fails, fall back to the CSS approximation.
+      const span = document.createElement('span');
+      span.className = 'sample-tealmarker';
       span.textContent = tr('متن شما');
       cv.replaceWith(span);
     }
