@@ -138,6 +138,7 @@ const STYLES = [
   { id: 'emeraldgradient', label: 'گرادیان زمردی' },
   { id: 'sharphighlight', label: 'هایلایت تیز' },
   { id: 'sketchframe', label: 'قاب اسکچ' },
+  { id: 'glossypill', label: 'کپسول براق سه‌بعدی' },
 ];
 
 const COLORS = ['#FFFFFF', '#1F2421', '#E6483F', '#F4D93E', '#3FA98A', '#2E7DD1',
@@ -748,6 +749,25 @@ const STYLE_CONTROLS = {
     { key: 'sketchFillC', label: 'رنگ زمینه', type: 'color', def: '#dedede' },
     { key: 'sketchHatchC', label: 'رنگ هاشور', type: 'color', def: '#bcbcbc' },
     { key: 'sketchBorderC', label: 'رنگ کادر', type: 'color', def: '#141414' },
+    { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
+    { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
+  ],
+  // Glossy 3D pill (Reza, 2026-11-29 — his createGlossy3DPill
+  // code): a yellow capsule with a darker 3D extrusion below it, a
+  // vertical gradient face, inner bevel highlights, a glass gloss
+  // band and two blurred white arcs. The two colour knobs drive
+  // the gradient tones (his shadeHex); the pads are % of the font
+  // size (his vw-driven padding), CardW/CardH def 0 (hug the
+  // text). No text shadow in his code — plain dark text (#262626).
+  glossypill: [
+    { key: 'pillCardW', label: 'عرض کادر', type: 'range', min: 0, max: 900, step: 1, def: 0, unit: 'px' },
+    { key: 'pillCardH', label: 'ارتفاع کادر', type: 'range', min: 0, max: 800, step: 1, def: 0, unit: 'px' },
+    { key: 'pillPadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 150, step: 1, def: 53, unit: '٪', editable: true },
+    { key: 'pillPadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 150, step: 1, def: 53, unit: '٪', editable: true },
+    { key: 'pillPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 150, unit: '٪', editable: true },
+    { key: 'pillPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 150, unit: '٪', editable: true },
+    { key: 'pillMainC', label: 'رنگ اصلی', type: 'color', def: '#ffd014' },
+    { key: 'pillBaseC', label: 'رنگ پایه', type: 'color', def: '#c66e07' },
     { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
     { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
   ],
@@ -3346,6 +3366,13 @@ const STYLE_PAINT = {
     // dark text on the hatched fill. The colour tab wins once
     // picked, else his #141414.
     ctx.fillStyle = state.colorTouched ? state.color : '#141414';
+    drawWords(line, cx, y);
+  },
+  glossypill: (line, cx, y, visLw, fs) => {
+    // No shadow in his createGlossy3DPill code — plain sharp dark
+    // text on the glossy face. The colour tab wins once picked,
+    // else his #262626.
+    ctx.fillStyle = state.colorTouched ? state.color : '#262626';
     drawWords(line, cx, y);
   },
   brushstroke: (line, cx, y) => {
@@ -9853,6 +9880,170 @@ function paintSketchFrame(l, fs) {
   ctx.restore();
 }
 
+// Glossy 3D pill (Reza 2026-11-29 — his createGlossy3DPill code):
+// a yellow capsule with a darker 3D extrusion below it, a vertical
+// gradient face (light top, deep bottom), inner bevel highlights
+// and a glass gloss band + two blurred white arcs. His shadeHex
+// helper is ported verbatim as glossyShadeHex (the tones recompute
+// from the two colour knobs). Canvas has no inset box-shadow, so
+// his three inset shadows are approximated with gradients clipped
+// to the pill (top highlight / bottom shade) and an inset stroke
+// (the 2px rim) — the shape, colours and positions are his; the
+// wrapper's drop-shadow is a canvas shadow on the base pass. The
+// depth (his paddingBottom clamp 12..19px at his 51.8px font) is
+// 0.36 x fs; the small bevel/shadow px are his values used
+// directly. No randomness, no cache.
+function glossyShadeHex(hex, percent) {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return hex;
+  const num = parseInt(clean, 16);
+  const r = Math.min(255, Math.max(0, Math.round(((num >> 16) & 255) + (255 * percent) / 100)));
+  const g = Math.min(255, Math.max(0, Math.round(((num >> 8) & 255) + (255 * percent) / 100)));
+  const b = Math.min(255, Math.max(0, Math.round((num & 255) + (255 * percent) / 100)));
+  return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+}
+// His two gloss arcs (his 90x160 SVGs): the left crescent and the
+// faint top-right one, as Path2D arc data.
+const GLOSSY_LEFT_ARC = 'M 54 24 A 62 62 0 0 0 28 112';
+const GLOSSY_RIGHT_ARC = 'M 36 22 A 64 64 0 0 1 70 68';
+// The wrap cap (the angularWrapWidth pattern): the text wraps at
+// the max box width (1026) minus the side pads — so a long text
+// never pokes past the pill's sides.
+function glossyWrapWidth() {
+  const fs = state.size;
+  const mL = Math.max(0, sp('pillPadLeft') ?? 150) / 100 * fs;
+  const mR = Math.max(0, sp('pillPadRight') ?? 150) / 100 * fs;
+  return Math.max(40, 1026 - mL - mR);
+}
+function glossyPillLayout(fs, maxLw, blockH, lineHeight, h, cx) {
+  const mL = Math.max(0, sp('pillPadLeft') ?? 150) / 100 * fs;
+  const mR = Math.max(0, sp('pillPadRight') ?? 150) / 100 * fs;
+  const mT = Math.max(0, sp('pillPadTop') ?? 53) / 100 * fs;
+  const mB = Math.max(0, sp('pillPadBottom') ?? 53) / 100 * fs;
+  const depth = 0.36 * fs;
+  // His face minWidth (560px at a 720px wrapper) is covered by the
+  // 720px box floor (the brush-family min-width pattern); the face
+  // fills the box and the base is the same pill shifted down by
+  // the depth. Extra CardH stretches the FACE (the pill grows
+  // taller); the text stays centred in the face.
+  const w = Math.min(Math.max(maxLw + mL + mR, 720, sp('pillCardW')), 1026);
+  const extraH = Math.max(0, (sp('pillCardH') ?? 0) - (blockH + mT + mB + depth));
+  const faceH = blockH + mT + mB + extraH;
+  const effPadTop = mT + extraH / 2;
+  const effPadBottom = mB + extraH / 2;
+  const blockShift = (mL - mR) / 2;
+  return {
+    x: cx - w / 2, y: h / 2 - blockH / 2 - effPadTop, w, h: faceH + depth,
+    faceH, depth,
+    padX: (mL + mR) / 2, padLeft: mL, padRight: mR, padTop: effPadTop, padBottom: effPadBottom, blockShift,
+  };
+}
+function paintGlossyPill(l, fs) {
+  const mainC = sp('pillMainC') ?? '#ffd014';
+  const baseC = sp('pillBaseC') ?? '#c66e07';
+  const topTone = glossyShadeHex(mainC, 14);
+  const bottomTone = glossyShadeHex(mainC, -12);
+  const deepBaseTone = glossyShadeHex(baseC, -10);
+  const r = l.faceH / 2;
+  // 1) Base extrusion (the 3D depth below the face) with the
+  // wrapper's soft drop shadow (0 12px 18px rgba(70,10,35,0.28)).
+  ctx.save();
+  ctx.shadowColor = 'rgba(70, 10, 35, 0.28)';
+  ctx.shadowOffsetY = 12;
+  ctx.shadowBlur = 18;
+  const baseGrad = ctx.createLinearGradient(0, l.y + l.depth, 0, l.y + l.depth + l.faceH);
+  baseGrad.addColorStop(0, baseC);
+  baseGrad.addColorStop(1, deepBaseTone);
+  ctx.fillStyle = baseGrad;
+  roundRect(l.x, l.y + l.depth, l.w, l.faceH, r);
+  ctx.fill();
+  ctx.restore();
+  // 1b) The base's inset bottom shade (his inset 0 -3px 6px
+  // rgba(0,0,0,0.22)): a clipped gradient, darkest 3px above the
+  // bottom edge, fading up over the blur.
+  ctx.save();
+  roundRect(l.x, l.y + l.depth, l.w, l.faceH, r);
+  ctx.clip();
+  const baseShade = ctx.createLinearGradient(0, l.y + l.depth + l.faceH - 12, 0, l.y + l.depth + l.faceH);
+  baseShade.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  baseShade.addColorStop(0.75, 'rgba(0, 0, 0, 0.22)');
+  baseShade.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = baseShade;
+  ctx.fillRect(l.x, l.y + l.depth + l.faceH - 12, l.w, 12);
+  ctx.restore();
+  // 2) Face gradient (topTone 0%, main 54%, bottomTone 100%) with
+  // his outer shadow (0 2px 4px rgba(130,62,0,0.25)).
+  ctx.save();
+  ctx.shadowColor = 'rgba(130, 62, 0, 0.25)';
+  ctx.shadowOffsetY = 2;
+  ctx.shadowBlur = 4;
+  const faceGrad = ctx.createLinearGradient(0, l.y, 0, l.y + l.faceH);
+  faceGrad.addColorStop(0, topTone);
+  faceGrad.addColorStop(0.54, mainC);
+  faceGrad.addColorStop(1, bottomTone);
+  ctx.fillStyle = faceGrad;
+  roundRect(l.x, l.y, l.w, l.faceH, r);
+  ctx.fill();
+  ctx.restore();
+  // 3) Bevel, gloss and arcs, all clipped to the face (his
+  // overflow hidden): top inner highlight (his inset 0 4px 5px
+  // rgba(255,255,235,0.85)), bottom inner shade (his inset 0 -7px
+  // 10px rgba(180,88,0,0.48)), the glass gloss band (top 10%,
+  // sides 14%, height 28%), and the two blurred white arcs (his
+  // 90x160 SVGs, height = the face height, aspect 90/160).
+  ctx.save();
+  roundRect(l.x, l.y, l.w, l.faceH, r);
+  ctx.clip();
+  const topBevel = ctx.createLinearGradient(0, l.y, 0, l.y + 9);
+  topBevel.addColorStop(0, 'rgba(255, 255, 235, 0.85)');
+  topBevel.addColorStop(1, 'rgba(255, 255, 235, 0)');
+  ctx.fillStyle = topBevel;
+  ctx.fillRect(l.x, l.y, l.w, 9);
+  const botBevel = ctx.createLinearGradient(0, l.y + l.faceH - 17, 0, l.y + l.faceH);
+  botBevel.addColorStop(0, 'rgba(180, 88, 0, 0)');
+  botBevel.addColorStop(0.59, 'rgba(180, 88, 0, 0.48)');
+  botBevel.addColorStop(1, 'rgba(180, 88, 0, 0.2)');
+  ctx.fillStyle = botBevel;
+  ctx.fillRect(l.x, l.y + l.faceH - 17, l.w, 17);
+  const glossGrad = ctx.createLinearGradient(0, l.y + l.faceH * 0.10, 0, l.y + l.faceH * 0.38);
+  glossGrad.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+  glossGrad.addColorStop(0.6, 'rgba(255, 255, 255, 0.22)');
+  glossGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = glossGrad;
+  roundRect(l.x + l.w * 0.14, l.y + l.faceH * 0.10, l.w * 0.72, l.faceH * 0.28, l.faceH * 0.14);
+  ctx.fill();
+  const arcW = l.faceH * 90 / 160;
+  const arcS = l.faceH / 160;
+  if ('filter' in ctx) ctx.filter = 'blur(2.2px)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  ctx.lineWidth = 10.5;
+  ctx.lineCap = 'round';
+  ctx.save();
+  ctx.translate(l.x, l.y);
+  ctx.scale(arcS, arcS);
+  ctx.stroke(new Path2D(GLOSSY_LEFT_ARC));
+  ctx.restore();
+  if ('filter' in ctx) ctx.filter = 'blur(3px)';
+  ctx.strokeStyle = 'rgba(255, 255, 240, 0.35)';
+  ctx.lineWidth = 7;
+  ctx.save();
+  ctx.translate(l.x + l.w - arcW, l.y);
+  ctx.scale(arcS, arcS);
+  ctx.stroke(new Path2D(GLOSSY_RIGHT_ARC));
+  ctx.restore();
+  if ('filter' in ctx) ctx.filter = 'none';
+  ctx.restore();
+  // 3b) The 2px inner rim (his inset 0 0 0 2px
+  // rgba(255,240,165,0.45)): stroked on an inset pill path, after
+  // the clip, so it sits fully inside the face edge.
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 240, 165, 0.45)';
+  ctx.lineWidth = 2;
+  roundRect(l.x + 1, l.y + 1, l.w - 2, l.faceH - 2, r - 1);
+  ctx.stroke();
+  ctx.restore();
+}
+
 // The quotes frame layout (Reza 2026-11-23 — his createQuoteFrameStyle
 // code): a teal rounded frame drawn as TWO stroked paths (not a closed
 // rect) with a gap in the top edge and a gap in the bottom edge, a pair
@@ -10039,7 +10230,7 @@ function draw() {
   // Angular bubble: the text wraps inside the white body (see
   // angularWrapWidth) — the body is only 0.6258 of the box, so a
   // line wrapped at the canvas width would outgrow it.
-  const wrapWidth = quoteRef ? quoteRef.refMaxLw : state.style === 'angularbubble' ? angularWrapWidth() : state.style === 'handbubble' ? handWrapWidth() : state.style === 'sketchframe' ? sketchWrapWidth() : maxWidth;
+  const wrapWidth = quoteRef ? quoteRef.refMaxLw : state.style === 'angularbubble' ? angularWrapWidth() : state.style === 'handbubble' ? handWrapWidth() : state.style === 'sketchframe' ? sketchWrapWidth() : state.style === 'glossypill' ? glossyWrapWidth() : maxWidth;
   const lineRanges = wrapLineRanges(state.text || '…', wrapWidth);
   const lines = lineRanges.map((r) => r.text);
   const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
@@ -10271,6 +10462,7 @@ function draw() {
   const tealMarkerL = state.style === 'tealmarker' ? tealMarkerLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const slateScallopL = state.style === 'slatescallop' ? slateScallopLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const sketchframeL = state.style === 'sketchframe' ? sketchFrameLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
+  const glossypillL = state.style === 'glossypill' ? glossyPillLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   // The quotes frame is a fixed card (see quoteRefLayout): sized from
   // the reference text width and the taller of the reference / current
   // block height, so the sliders never move it — only the text inside
@@ -10281,7 +10473,7 @@ function draw() {
     const L = quoteFrameLayout(QUOTE_REF_FS, quoteRef.refMaxLw, Math.max(quoteRef.refBlockH, blockH));
     return { L, w: L.bw, h: L.bh, padX: L.framePadX, blockShift: 0, y: h / 2 - L.bh / 2, x: cx - L.bw / 2 };
   })() : null;
-  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || quotesL;
+  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || quotesL;
   // Box styles (squarebox/lightbox/gradline) have no frame layout:
   // their side pads are read here so the text centres in the box's
   // inner width, and the box paint below reuses them.
@@ -10294,7 +10486,7 @@ function draw() {
   // itself stays centred). alignW is maxLw for every other style, so
   // the three call sites below (line anchor, caret, editor) are
   // unchanged for them.
-  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || quotesL;
+  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || quotesL;
   const alignW = bubbleL ? bubbleL.w - (bubbleL.padLeft ?? bubbleL.padX) - (bubbleL.padRight ?? bubbleL.padX) : maxLw;
   lastBlock = {
     cx, cy: frameL ? frameL.y + frameL.h / 2 : h / 2,
@@ -10563,6 +10755,7 @@ function draw() {
   if (tealMarkerL) paintTealMarker(tealMarkerL, textFs);
   if (slateScallopL) paintSlateScallop(slateScallopL, textFs);
   if (sketchframeL) paintSketchFrame(sketchframeL, textFs);
+  if (glossypillL) paintGlossyPill(glossypillL, textFs);
 
   // Re-assert the text font state before painting the lines: the card
   // paints above may change ctx.font for their chrome (the glass
@@ -10727,7 +10920,7 @@ function syncEditorLayout(fontSize, lineHeight, blockH, maxLw, shift = 0) {
 function redraw() {
   // Wait for webfonts so the canvas uses the real font, not a fallback.
   if (document.fonts?.load) {
-    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintOliveSplatterSamples(); paintTealMarkerSamples(); paintSlateScallopSamples(); paintSketchFrameSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
+    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintOliveSplatterSamples(); paintTealMarkerSamples(); paintSlateScallopSamples(); paintSketchFrameSamples(); paintGlossyPillSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
   }
   draw();
   paintStickerSamples();
@@ -10756,6 +10949,7 @@ function redraw() {
   paintTealMarkerSamples();
   paintSlateScallopSamples();
   paintSketchFrameSamples();
+  paintGlossyPillSamples();
   paintBrushSamples();
   paintQuotesSamples();
   paintPinSamples();
@@ -11327,6 +11521,7 @@ function buildStylePicker() {
       if (item.id === 'tealmarker') return '<canvas class="sample-canvas sample-canvas-tealmarker" width="190" height="120"></canvas>';
       if (item.id === 'slatescallop') return '<canvas class="sample-canvas sample-canvas-slatescallop" width="190" height="120"></canvas>';
       if (item.id === 'sketchframe') return '<canvas class="sample-canvas sample-canvas-sketchframe" width="190" height="120"></canvas>';
+      if (item.id === 'glossypill') return '<canvas class="sample-canvas sample-canvas-glossypill" width="190" height="120"></canvas>';
       if (item.id === 'pin') return '<canvas class="sample-canvas sample-canvas-pin" width="190" height="120"></canvas>';
       if (item.id === 'music') return '<canvas class="sample-canvas sample-canvas-music" width="190" height="120"></canvas>';
       if (item.id === 'frame') return '<canvas class="sample-canvas sample-canvas-frame" width="190" height="120"></canvas>';
@@ -15685,6 +15880,73 @@ function paintSketchFrameSamples() {
       // If painting fails, fall back to the CSS approximation.
       const span = document.createElement('span');
       span.className = 'sample-sketchframe';
+      span.textContent = tr('متن شما');
+      cv.replaceWith(span);
+    }
+  }
+}
+
+function paintGlossyPillSamples() {
+  for (const cv of document.querySelectorAll('#stylePicker canvas.sample-canvas-glossypill')) {
+    try {
+      const sctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      sctx.clearRect(0, 0, W, H);
+      const prevCtx = ctx;
+      ctx = sctx;
+      try {
+        ctx.textBaseline = 'middle';
+        // The sample text, laid out exactly like draw() does it: the
+        // pill scales with the rail, like the body text. The text
+        // wraps at glossyWrapWidth() (the max box width minus the
+        // side pads), not at the full maxWidth — otherwise it would
+        // poke past the pill's sides in the miniature.
+        const textFs = state.size;
+        ctx.font = `${state.weight} ${textFs}px ${fontFamily()}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${state.letterSpacing}px`;
+        const lineRanges = wrapLineRanges(tr('متن شما'), glossyWrapWidth());
+        const lines = lineRanges.map((r) => r.text);
+        const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
+        const blockH = lines.length * lineHeight;
+        const maxLw = Math.max(0, ...lines.map((l) => lineWidth(l)));
+        const gaps = lineRanges.map((lr, li) => justifyGap(lines[li], lineWidth(lines[li]), maxLw));
+        const glossypillL = glossyPillLayout(textFs, maxLw, blockH, lineHeight, 1080, 540);
+        const blockCx = 540 + glossypillL.blockShift;
+        // The sample's text aligns inside the pill too (same alignW
+        // rule as draw()).
+        const alignW = glossypillL.w - glossypillL.padLeft - glossypillL.padRight;
+        // Fit the whole pill (face + base extrusion) INTO the sample
+        // canvas, centred, keeping the aspect — a uniform scale, so
+        // nothing is squashed. The soft drop shadow may clip at the
+        // edge; the pill itself is fully visible.
+        const s = Math.min(W / glossypillL.w, H / glossypillL.h);
+        const cardCx = glossypillL.x + glossypillL.w / 2, cardCy = glossypillL.y + glossypillL.h / 2;
+        ctx.save();
+        try {
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(s, s);
+          ctx.translate(-cardCx, -cardCy);
+          paintGlossyPill(glossypillL, textFs);
+          let y = 1080 / 2 - blockH / 2 + lineHeight / 2;
+          for (let li = 0; li < lines.length; li++) {
+            const line = lines[li];
+            const lw = lineWidth(line);
+            const lcx = alignCx(lw, alignW, line, gaps[li], blockCx);
+            const visLw = lw + gaps[li] * Math.max(0, line.split(' ').filter((w) => w !== '').length - 1);
+            lineJustifyGap = gaps[li];
+            STYLE_PAINT.glossypill(line, lcx, y, visLw, textFs);
+            y += lineHeight;
+          }
+        } finally {
+          ctx.restore();
+        }
+      } finally {
+        ctx = prevCtx;
+      }
+    } catch {
+      // If painting fails, fall back to the CSS approximation.
+      const span = document.createElement('span');
+      span.className = 'sample-glossypill';
       span.textContent = tr('متن شما');
       cv.replaceWith(span);
     }
