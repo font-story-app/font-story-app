@@ -66,6 +66,7 @@ const STYLES = [
   { id: 'bluebrush', label: 'براش آبی' },
   { id: 'redbrush', label: 'براش قرمز' },
   { id: 'purplezigzag', label: 'براش بنفش زیگزاگ' },
+  { id: 'greenbrush', label: 'براش سبز' },
   { id: 'neon', label: 'نئون' },
   { id: 'glassoutline', label: 'شیشه دورخط' },
   { id: 'layeredgold', label: 'طلایی چندلایه' },
@@ -632,6 +633,24 @@ const STYLE_CONTROLS = {
     { key: 'purpleZigzagPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 140, unit: '٪', editable: true },
     { key: 'purpleZigzagPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 140, unit: '٪', editable: true },
     { key: 'purpleZigzagShadowO', label: 'شدت سایه', type: 'range', min: 0, max: 100, step: 1, def: 52, unit: '٪' },
+    { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
+    { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
+  ],
+  // Green brush banner (Reza, 2026-11-29 — his createGreenBrushBanner
+  // code): an SVG band, not a seeded texture — a solid core body
+  // with 16 rounded horizontal strokes for soft toothed edges, a
+  // top-left flick, and a detached bottom streak joined by a small
+  // bridge. Drawn with Path2D under a translate/scale (his SVG
+  // preserveAspectRatio="none" stretch). Narrower + taller than the
+  // other brush bands (his width 680, height 420 in a 900 viewBox),
+  // so the min width is 680 and the pads are 70/70/110/110.
+  greenbrush: [
+    { key: 'greenBrushC', label: 'رنگ براش', type: 'color', def: '#1d5939' },
+    { key: 'greenBrushPadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 150, step: 1, def: 70, unit: '٪', editable: true },
+    { key: 'greenBrushPadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 150, step: 1, def: 70, unit: '٪', editable: true },
+    { key: 'greenBrushPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 110, unit: '٪', editable: true },
+    { key: 'greenBrushPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 110, unit: '٪', editable: true },
+    { key: 'greenBrushShadowO', label: 'شدت سایه', type: 'range', min: 0, max: 100, step: 1, def: 52, unit: '٪' },
     { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
     { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
   ],
@@ -3081,6 +3100,31 @@ const STYLE_PAINT = {
     // 0 0.03em 0.05em rgba(0,0,0,min(1,shadowOpacity+0.15)).
     // Two drawWords passes, each wrapped in save/restore.
     const o = (sp('purpleZigzagShadowO') ?? 52) / 100;
+    const fill = state.colorTouched ? state.color : '#FFFFFF';
+    ctx.save();
+    ctx.shadowColor = `rgba(0, 0, 0, ${o})`;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = fs * 0.08;
+    ctx.shadowBlur = fs * 0.14;
+    ctx.fillStyle = fill;
+    drawWords(line, cx, y);
+    ctx.restore();
+    ctx.save();
+    ctx.shadowColor = `rgba(0, 0, 0, ${Math.min(1, o + 0.15)})`;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = fs * 0.03;
+    ctx.shadowBlur = fs * 0.05;
+    ctx.fillStyle = fill;
+    drawWords(line, cx, y);
+    ctx.restore();
+  },
+  greenbrush: (line, cx, y, visLw, fs) => {
+    // Same two-layer black text-shadow as the other brush bands
+    // (his createGreenBrushBanner textShadow is identical):
+    // 0 0.08em 0.14em rgba(0,0,0,shadowOpacity) and
+    // 0 0.03em 0.05em rgba(0,0,0,min(1,shadowOpacity+0.15)).
+    // Two drawWords passes, each wrapped in save/restore.
+    const o = (sp('greenBrushShadowO') ?? 52) / 100;
     const fill = state.colorTouched ? state.color : '#FFFFFF';
     ctx.save();
     ctx.shadowColor = `rgba(0, 0, 0, ${o})`;
@@ -8771,6 +8815,66 @@ function paintPurpleZigzag(l, fs) {
   const tex = getPurpleZigzagTexture(sp('purpleZigzagC'));
   ctx.drawImage(tex, l.x, l.y, l.w, l.h);
 }
+// Green brush banner (Reza 2026-11-29 — his createGreenBrushBanner
+// code): his SVG shapes verbatim as Path2D (the 'd' strings) plus
+// the 16 rounded horizontal strokes as roundRects, all filled in
+// one colour under a translate/scale — his SVG's
+// preserveAspectRatio="none" stretch. No randomness, no cache.
+const GREEN_BRUSH_CORE = 'M 95,48 C 220,44 370,40 530,36 C 625,34 695,30 745,35 C 790,39 812,48 815,62 L 815,340 C 812,354 785,360 725,360 C 540,361 290,363 102,360 C 84,359 78,348 80,334 L 80,62 C 80,52 86,49 95,48 Z';
+const GREEN_BRUSH_FLICK = 'M 78,40 C 125,39 178,43 220,46 C 175,49 120,47 84,45 Z';
+const GREEN_BRUSH_STREAK = 'M 72,374 C 170,378 280,376 375,375 C 495,374 630,372 790,364 C 808,363 822,365 814,369 C 765,378 655,384 535,386 C 410,388 265,384 150,384 C 108,384 82,380 72,374 Z';
+const GREEN_BRUSH_BRIDGE = 'M 210,360 C 265,361 325,366 360,374 L 255,375 C 235,369 218,365 210,360 Z';
+const GREEN_BRUSH_STROKES = [
+  { x1: 68, x2: 798, y: 58, h: 18 },
+  { x1: 72, x2: 834, y: 74, h: 20 },
+  { x1: 62, x2: 842, y: 94, h: 22 },
+  { x1: 70, x2: 836, y: 114, h: 19 },
+  { x1: 60, x2: 826, y: 134, h: 21 },
+  { x1: 74, x2: 838, y: 154, h: 20 },
+  { x1: 64, x2: 830, y: 174, h: 21 },
+  { x1: 76, x2: 844, y: 194, h: 22 },
+  { x1: 62, x2: 832, y: 215, h: 20 },
+  { x1: 72, x2: 826, y: 235, h: 21 },
+  { x1: 66, x2: 840, y: 255, h: 20 },
+  { x1: 74, x2: 830, y: 275, h: 21 },
+  { x1: 60, x2: 836, y: 295, h: 20 },
+  { x1: 68, x2: 824, y: 315, h: 20 },
+  { x1: 64, x2: 834, y: 334, h: 19 },
+  { x1: 74, x2: 842, y: 350, h: 18 },
+];
+function greenBrushLayout(fs, maxLw, blockH, lineHeight, h, cx) {
+  const padLeft = Math.max(0, (sp('greenBrushPadLeft') ?? 110) / 100) * fs;
+  const padRight = Math.max(0, (sp('greenBrushPadRight') ?? 110) / 100) * fs;
+  const padX = (padLeft + padRight) / 2;
+  const padTop = Math.max(0, (sp('greenBrushPadTop') ?? 70) / 100) * fs;
+  const padBottom = Math.max(0, (sp('greenBrushPadBottom') ?? 70) / 100) * fs;
+  const w = Math.min(Math.max(maxLw + padLeft + padRight, 680), 1026);
+  const hh = blockH + padTop + padBottom;
+  const blockShift = (padLeft - padRight) / 2;
+  return {
+    x: cx - w / 2, y: h / 2 - blockH / 2 - padTop, w, h: hh,
+    padX, padLeft, padRight, padTop, padBottom, blockShift,
+  };
+}
+function paintGreenBrush(l, fs) {
+  // His SVG shapes, drawn with Path2D under a translate/scale —
+  // the viewBox is 900x420 and the band stretches non-uniformly
+  // to the box, exactly like his preserveAspectRatio="none" SVG.
+  ctx.save();
+  ctx.translate(l.x, l.y);
+  ctx.scale(l.w / 900, l.h / 420);
+  ctx.fillStyle = sp('greenBrushC');
+  ctx.fill(new Path2D(GREEN_BRUSH_CORE));
+  for (const s of GREEN_BRUSH_STROKES) {
+    ctx.beginPath();
+    ctx.roundRect(s.x1, s.y - s.h / 2, s.x2 - s.x1, s.h, s.h / 2);
+    ctx.fill();
+  }
+  ctx.fill(new Path2D(GREEN_BRUSH_FLICK));
+  ctx.fill(new Path2D(GREEN_BRUSH_STREAK));
+  ctx.fill(new Path2D(GREEN_BRUSH_BRIDGE));
+  ctx.restore();
+}
 
 // The quotes frame layout (Reza 2026-11-23 — his createQuoteFrameStyle
 // code): a teal rounded frame drawn as TWO stroked paths (not a closed
@@ -9184,6 +9288,7 @@ function draw() {
   const blueBrushL = state.style === 'bluebrush' ? blueBrushLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const redBrushL = state.style === 'redbrush' ? redBrushLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const purpleZigzagL = state.style === 'purplezigzag' ? purpleZigzagLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
+  const greenBrushL = state.style === 'greenbrush' ? greenBrushLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   // The quotes frame is a fixed card (see quoteRefLayout): sized from
   // the reference text width and the taller of the reference / current
   // block height, so the sliders never move it — only the text inside
@@ -9194,7 +9299,7 @@ function draw() {
     const L = quoteFrameLayout(QUOTE_REF_FS, quoteRef.refMaxLw, Math.max(quoteRef.refBlockH, blockH));
     return { L, w: L.bw, h: L.bh, padX: L.framePadX, blockShift: 0, y: h / 2 - L.bh / 2, x: cx - L.bw / 2 };
   })() : null;
-  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || quotesL;
+  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || quotesL;
   // Box styles (squarebox/lightbox/gradline) have no frame layout:
   // their side pads are read here so the text centres in the box's
   // inner width, and the box paint below reuses them.
@@ -9207,7 +9312,7 @@ function draw() {
   // itself stays centred). alignW is maxLw for every other style, so
   // the three call sites below (line anchor, caret, editor) are
   // unchanged for them.
-  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || quotesL;
+  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || quotesL;
   const alignW = bubbleL ? bubbleL.w - (bubbleL.padLeft ?? bubbleL.padX) - (bubbleL.padRight ?? bubbleL.padX) : maxLw;
   lastBlock = {
     cx, cy: frameL ? frameL.y + frameL.h / 2 : h / 2,
@@ -9470,6 +9575,7 @@ function draw() {
   if (blueBrushL) paintBlueBrush(blueBrushL, textFs);
   if (redBrushL) paintRedBrush(redBrushL, textFs);
   if (purpleZigzagL) paintPurpleZigzag(purpleZigzagL, textFs);
+  if (greenBrushL) paintGreenBrush(greenBrushL, textFs);
 
   // Re-assert the text font state before painting the lines: the card
   // paints above may change ctx.font for their chrome (the glass
@@ -9634,7 +9740,7 @@ function syncEditorLayout(fontSize, lineHeight, blockH, maxLw, shift = 0) {
 function redraw() {
   // Wait for webfonts so the canvas uses the real font, not a fallback.
   if (document.fonts?.load) {
-    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
+    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
   }
   draw();
   paintStickerSamples();
@@ -9657,6 +9763,7 @@ function redraw() {
   paintBlueBrushSamples();
   paintRedBrushSamples();
   paintPurpleZigzagSamples();
+  paintGreenBrushSamples();
   paintBrushSamples();
   paintQuotesSamples();
   paintPinSamples();
@@ -10222,6 +10329,7 @@ function buildStylePicker() {
       if (item.id === 'bluebrush') return '<canvas class="sample-canvas sample-canvas-bluebrush" width="190" height="120"></canvas>';
       if (item.id === 'redbrush') return '<canvas class="sample-canvas sample-canvas-redbrush" width="190" height="120"></canvas>';
       if (item.id === 'purplezigzag') return '<canvas class="sample-canvas sample-canvas-purplezigzag" width="190" height="120"></canvas>';
+      if (item.id === 'greenbrush') return '<canvas class="sample-canvas sample-canvas-greenbrush" width="190" height="120"></canvas>';
       if (item.id === 'pin') return '<canvas class="sample-canvas sample-canvas-pin" width="190" height="120"></canvas>';
       if (item.id === 'music') return '<canvas class="sample-canvas sample-canvas-music" width="190" height="120"></canvas>';
       if (item.id === 'frame') return '<canvas class="sample-canvas sample-canvas-frame" width="190" height="120"></canvas>';
@@ -14199,6 +14307,69 @@ function paintPurpleZigzagSamples() {
       // If painting fails, fall back to the CSS approximation.
       const span = document.createElement('span');
       span.className = 'sample-purplezigzag';
+      span.textContent = tr('متن شما');
+      cv.replaceWith(span);
+    }
+  }
+}
+function paintGreenBrushSamples() {
+  for (const cv of document.querySelectorAll('#stylePicker canvas.sample-canvas-greenbrush')) {
+    try {
+      const sctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      sctx.clearRect(0, 0, W, H);
+      const prevCtx = ctx;
+      ctx = sctx;
+      try {
+        ctx.textBaseline = 'middle';
+        // The sample text, laid out exactly like draw() does it: the
+        // band scales with the rail, like the body text.
+        const textFs = state.size;
+        ctx.font = `${state.weight} ${textFs}px ${fontFamily()}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${state.letterSpacing}px`;
+        const lineRanges = wrapLineRanges(tr('متن شما'), 1080 - 160);
+        const lines = lineRanges.map((r) => r.text);
+        const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
+        const blockH = lines.length * lineHeight;
+        const maxLw = Math.max(0, ...lines.map((l) => lineWidth(l)));
+        const gaps = lineRanges.map((lr, li) => justifyGap(lines[li], lineWidth(lines[li]), maxLw));
+        const greenBrushL = greenBrushLayout(textFs, maxLw, blockH, lineHeight, 1080, 540);
+        const blockCx = 540 + greenBrushL.blockShift;
+        // The sample's text aligns inside the band too (same alignW
+        // rule as draw()).
+        const alignW = greenBrushL.w - greenBrushL.padLeft - greenBrushL.padRight;
+        // Fit the whole band INTO the sample canvas, centred, keeping
+        // the aspect — a uniform scale, so nothing is squashed. The
+        // band has no offset shadow copy, so the fit counts only the
+        // band itself.
+        const s = Math.min(W / greenBrushL.w, H / greenBrushL.h);
+        const cardCx = greenBrushL.x + greenBrushL.w / 2, cardCy = greenBrushL.y + greenBrushL.h / 2;
+        ctx.save();
+        try {
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(s, s);
+          ctx.translate(-cardCx, -cardCy);
+          paintGreenBrush(greenBrushL, textFs);
+          let y = 1080 / 2 - blockH / 2 + lineHeight / 2;
+          for (let li = 0; li < lines.length; li++) {
+            const line = lines[li];
+            const lw = lineWidth(line);
+            const lcx = alignCx(lw, alignW, line, gaps[li], blockCx);
+            const visLw = lw + gaps[li] * Math.max(0, line.split(' ').filter((w) => w !== '').length - 1);
+            lineJustifyGap = gaps[li];
+            STYLE_PAINT.greenbrush(line, lcx, y, visLw, textFs);
+            y += lineHeight;
+          }
+        } finally {
+          ctx.restore();
+        }
+      } finally {
+        ctx = prevCtx;
+      }
+    } catch {
+      // If painting fails, fall back to the CSS approximation.
+      const span = document.createElement('span');
+      span.className = 'sample-greenbrush';
       span.textContent = tr('متن شما');
       cv.replaceWith(span);
     }
