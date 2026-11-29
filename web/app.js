@@ -64,6 +64,7 @@ const STYLES = [
   { id: 'halo', label: 'هاله' },
   { id: 'brushstroke', label: 'براش' },
   { id: 'bluebrush', label: 'براش آبی' },
+  { id: 'redbrush', label: 'براش قرمز' },
   { id: 'neon', label: 'نئون' },
   { id: 'glassoutline', label: 'شیشه دورخط' },
   { id: 'layeredgold', label: 'طلایی چندلایه' },
@@ -598,6 +599,22 @@ const STYLE_CONTROLS = {
     { key: 'blueBrushPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 140, unit: '٪', editable: true },
     { key: 'blueBrushPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 140, unit: '٪', editable: true },
     { key: 'blueBrushShadowO', label: 'شدت سایه', type: 'range', min: 0, max: 100, step: 1, def: 52, unit: '٪' },
+    { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
+    { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
+  ],
+  // Red dry-brush banner (Reza, 2026-11-29 — his createRedDryBrushBanner
+  // code): a slanted red dry-brush stroke, dense body on top, dry
+  // streaks + splatters in the bottom third. Same knobs as bluebrush;
+  // the bottom pad is deeper (88 vs 55) because his wrapper padding
+  // is asymmetric (top 28-48, bottom 46-76) — the solid body sits in
+  // the upper part of the texture, so the text block rides higher.
+  redbrush: [
+    { key: 'redBrushC', label: 'رنگ براش', type: 'color', def: '#ff3b24' },
+    { key: 'redBrushPadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 150, step: 1, def: 55, unit: '٪', editable: true },
+    { key: 'redBrushPadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 150, step: 1, def: 88, unit: '٪', editable: true },
+    { key: 'redBrushPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 140, unit: '٪', editable: true },
+    { key: 'redBrushPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 140, unit: '٪', editable: true },
+    { key: 'redBrushShadowO', label: 'شدت سایه', type: 'range', min: 0, max: 100, step: 1, def: 52, unit: '٪' },
     { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
     { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
   ],
@@ -2997,6 +3014,31 @@ const STYLE_PAINT = {
     // in save/restore so the shadow* state never leaks into the next
     // paint.
     const o = (sp('blueBrushShadowO') ?? 52) / 100;
+    const fill = state.colorTouched ? state.color : '#FFFFFF';
+    ctx.save();
+    ctx.shadowColor = `rgba(0, 0, 0, ${o})`;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = fs * 0.08;
+    ctx.shadowBlur = fs * 0.14;
+    ctx.fillStyle = fill;
+    drawWords(line, cx, y);
+    ctx.restore();
+    ctx.save();
+    ctx.shadowColor = `rgba(0, 0, 0, ${Math.min(1, o + 0.15)})`;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = fs * 0.03;
+    ctx.shadowBlur = fs * 0.05;
+    ctx.fillStyle = fill;
+    drawWords(line, cx, y);
+    ctx.restore();
+  },
+  redbrush: (line, cx, y, visLw, fs) => {
+    // Same two-layer black text-shadow as bluebrush (his
+    // createRedDryBrushBanner textShadow is identical):
+    // 0 0.08em 0.14em rgba(0,0,0,shadowOpacity) and
+    // 0 0.03em 0.05em rgba(0,0,0,min(1,shadowOpacity+0.15)).
+    // Two drawWords passes, each wrapped in save/restore.
+    const o = (sp('redBrushShadowO') ?? 52) / 100;
     const fill = state.colorTouched ? state.color : '#FFFFFF';
     ctx.save();
     ctx.shadowColor = `rgba(0, 0, 0, ${o})`;
@@ -8134,6 +8176,148 @@ function getBlueBrushTexture(brushColor) {
   return tex;
 }
 
+// Red dry-brush banner (Reza 2026-11-29 — his createRedDryBrushBanner
+// code): a 960x320 canvas, the whole texture rotated -0.049 rad
+// (~-2.8°, the brush stroke slants up to the right). A slanted
+// quadrilateral body (155,60)-(845,58)-(862,184)-(82,188), 155 dense
+// body strands, 65 broken dry-brush streaks in the bottom third, 210
+// splatter ellipses, and destination-out grooves along the body's
+// bottom edge (75) and top edge (45). Same offscreen pattern as
+// bluebrush: painted once per colour onto a 960x320 canvas and
+// drawImage'd stretched to the band box; the seeded PRNG (seed 73199)
+// keeps the texture identical on every redraw.
+const RED_BRUSH_TEX_W = 960;
+const RED_BRUSH_TEX_H = 320;
+const redBrushTexCache = new Map();
+function getRedBrushTexture(brushColor) {
+  const key = brushColor;
+  let tex = redBrushTexCache.get(key);
+  if (tex) return tex;
+  tex = document.createElement('canvas');
+  tex.width = RED_BRUSH_TEX_W;
+  tex.height = RED_BRUSH_TEX_H;
+  const tctx = tex.getContext('2d');
+  const W = RED_BRUSH_TEX_W, H = RED_BRUSH_TEX_H;
+  let seed = 73199;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  tctx.save();
+  // The brush stroke slants up to the right (~-2.8°), rotated around
+  // the texture centre — baked into the texture, like his canvas.
+  tctx.translate(W / 2, H / 2);
+  tctx.rotate(-0.049);
+  tctx.translate(-W / 2, -H / 2);
+  tctx.fillStyle = brushColor;
+  tctx.strokeStyle = brushColor;
+  tctx.lineCap = 'round';
+  tctx.lineJoin = 'round';
+  // 1) Dense main body, upper-middle (left edge slopes outward down).
+  tctx.beginPath();
+  tctx.moveTo(155, 60);
+  tctx.lineTo(845, 58);
+  tctx.lineTo(862, 184);
+  tctx.lineTo(82, 188);
+  tctx.closePath();
+  tctx.fill();
+  // 2) Dense frayed strands of the main body.
+  for (let i = 0; i < 155; i++) {
+    const t = i / 154;
+    const y = 52 + t * 140 + (rand() - 0.5) * 3;
+    const leftBase = 148 - t * 82 + (rand() - 0.5) * 38;
+    const rightBase = 842 + t * 28 + (rand() - 0.5) * 36;
+    const lineW = 2.6 + rand() * 5.2;
+    tctx.globalAlpha = t < 0.08 ? 0.72 + rand() * 0.28 : 0.94 + rand() * 0.06;
+    tctx.lineWidth = lineW;
+    tctx.beginPath();
+    tctx.moveTo(leftBase, y);
+    tctx.lineTo(rightBase, y + (rand() - 0.5) * 1.8);
+    tctx.stroke();
+    if (rand() > 0.45) {
+      const dLen = 4 + rand() * 18;
+      const gap = 3 + rand() * 12;
+      tctx.lineWidth = Math.max(1.2, lineW * 0.55);
+      tctx.beginPath();
+      tctx.moveTo(leftBase - gap - dLen, y);
+      tctx.lineTo(leftBase - gap, y);
+      tctx.stroke();
+    }
+    if (rand() > 0.45) {
+      const dLen = 4 + rand() * 20;
+      const gap = 3 + rand() * 14;
+      tctx.lineWidth = Math.max(1.2, lineW * 0.55);
+      tctx.beginPath();
+      tctx.moveTo(rightBase + gap, y);
+      tctx.lineTo(rightBase + gap + dLen, y);
+      tctx.stroke();
+    }
+  }
+  // 3) Dry-brush streaks in the bottom third (broken lines).
+  for (let i = 0; i < 65; i++) {
+    const t = rand();
+    const y = 192 + t * 44;
+    const startX = 68 + rand() * 210;
+    const span = 120 + rand() * 440;
+    const endX = Math.min(895, startX + span);
+    tctx.globalAlpha = 0.45 + (1 - t) * 0.5;
+    tctx.lineWidth = 1.1 + (1 - t) * 3.4;
+    let cx = startX;
+    while (cx < endX) {
+      const seg = 12 + rand() * 55;
+      const nextX = Math.min(endX, cx + seg);
+      tctx.beginPath();
+      tctx.moveTo(cx, y + (rand() - 0.5) * 1.4);
+      tctx.lineTo(nextX, y + (rand() - 0.5) * 1.4);
+      tctx.stroke();
+      cx = nextX + 4 + rand() * 24;
+    }
+  }
+  // 4) Splatter dots in the lowest part and along the right.
+  for (let i = 0; i < 210; i++) {
+    const t = rand();
+    const x = 62 + rand() * 868;
+    const y = 205 + t * 56;
+    const w = 2 + rand() * (14 * (1 - t * 0.55));
+    const h = 1 + rand() * 2.6;
+    tctx.globalAlpha = 0.35 + (1 - t) * 0.58;
+    tctx.beginPath();
+    tctx.ellipse(x, y, w / 2, h / 2, 0, 0, Math.PI * 2);
+    tctx.fill();
+  }
+  // 5) Fine empty grooves (destination-out) along the body's bottom
+  // edge and the top edge, so the background shows through.
+  tctx.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 75; i++) {
+    const y = 176 + rand() * 32;
+    const x = 75 + rand() * 785;
+    const len = 16 + rand() * 85;
+    tctx.globalAlpha = 0.65 + rand() * 0.35;
+    tctx.lineWidth = 1.2 + rand() * 2.6;
+    tctx.beginPath();
+    tctx.moveTo(x, y);
+    tctx.lineTo(x + len, y);
+    tctx.stroke();
+  }
+  for (let i = 0; i < 45; i++) {
+    const x = 135 + rand() * 700;
+    const y = 49 + rand() * 11;
+    const len = 8 + rand() * 34;
+    tctx.globalAlpha = 0.7;
+    tctx.lineWidth = 1 + rand() * 2;
+    tctx.beginPath();
+    tctx.moveTo(x, y);
+    tctx.lineTo(x + len, y);
+    tctx.stroke();
+  }
+  tctx.restore();
+  tctx.globalCompositeOperation = 'source-over';
+  tctx.globalAlpha = 1;
+  redBrushTexCache.set(key, tex);
+  return tex;
+}
+
+
 // Realistic pushpin (Reza 2026-11-23 — his createRealisticPushpin /
 // createPinnedNoteCard code): the pin is his exact SVG, rendered as an
 // image (same pattern as the brushstroke band: the SVG has no external
@@ -8376,6 +8560,27 @@ function paintBlueBrush(l, fs) {
   // His 960x280 texture, stretched to the band box — the way his
   // CSS-stretched canvas stretches with the wrapper.
   const tex = getBlueBrushTexture(sp('blueBrushC'));
+  ctx.drawImage(tex, l.x, l.y, l.w, l.h);
+}
+function redBrushLayout(fs, maxLw, blockH, lineHeight, h, cx) {
+  const padLeft = Math.max(0, (sp('redBrushPadLeft') ?? 140) / 100) * fs;
+  const padRight = Math.max(0, (sp('redBrushPadRight') ?? 140) / 100) * fs;
+  const padX = (padLeft + padRight) / 2;
+  const padTop = Math.max(0, (sp('redBrushPadTop') ?? 55) / 100) * fs;
+  const padBottom = Math.max(0, (sp('redBrushPadBottom') ?? 88) / 100) * fs;
+  const w = Math.min(Math.max(maxLw + padLeft + padRight, 760), 1026);
+  const hh = blockH + padTop + padBottom;
+  const blockShift = (padLeft - padRight) / 2;
+  return {
+    x: cx - w / 2, y: h / 2 - blockH / 2 - padTop, w, h: hh,
+    padX, padLeft, padRight, padTop, padBottom, blockShift,
+  };
+}
+function paintRedBrush(l, fs) {
+  // His 960x320 texture, stretched to the band box — the way his
+  // CSS-stretched canvas stretches with the wrapper (the -2.8°
+  // slant is baked into the texture itself).
+  const tex = getRedBrushTexture(sp('redBrushC'));
   ctx.drawImage(tex, l.x, l.y, l.w, l.h);
 }
 
@@ -8789,6 +8994,7 @@ function draw() {
   // behind the whole text block, with a pink shadow copy).
   const brushL = state.style === 'brushstroke' ? brushLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const blueBrushL = state.style === 'bluebrush' ? blueBrushLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
+  const redBrushL = state.style === 'redbrush' ? redBrushLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   // The quotes frame is a fixed card (see quoteRefLayout): sized from
   // the reference text width and the taller of the reference / current
   // block height, so the sliders never move it — only the text inside
@@ -8799,7 +9005,7 @@ function draw() {
     const L = quoteFrameLayout(QUOTE_REF_FS, quoteRef.refMaxLw, Math.max(quoteRef.refBlockH, blockH));
     return { L, w: L.bw, h: L.bh, padX: L.framePadX, blockShift: 0, y: h / 2 - L.bh / 2, x: cx - L.bw / 2 };
   })() : null;
-  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || quotesL;
+  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || quotesL;
   // Box styles (squarebox/lightbox/gradline) have no frame layout:
   // their side pads are read here so the text centres in the box's
   // inner width, and the box paint below reuses them.
@@ -8812,7 +9018,7 @@ function draw() {
   // itself stays centred). alignW is maxLw for every other style, so
   // the three call sites below (line anchor, caret, editor) are
   // unchanged for them.
-  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || quotesL;
+  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || quotesL;
   const alignW = bubbleL ? bubbleL.w - (bubbleL.padLeft ?? bubbleL.padX) - (bubbleL.padRight ?? bubbleL.padX) : maxLw;
   lastBlock = {
     cx, cy: frameL ? frameL.y + frameL.h / 2 : h / 2,
@@ -9073,6 +9279,7 @@ function draw() {
   // whole text block (text painted per-line below, in white).
   if (brushL) paintBrush(brushL, textFs);
   if (blueBrushL) paintBlueBrush(blueBrushL, textFs);
+  if (redBrushL) paintRedBrush(redBrushL, textFs);
 
   // Re-assert the text font state before painting the lines: the card
   // paints above may change ctx.font for their chrome (the glass
@@ -9237,7 +9444,7 @@ function syncEditorLayout(fontSize, lineHeight, blockH, maxLw, shift = 0) {
 function redraw() {
   // Wait for webfonts so the canvas uses the real font, not a fallback.
   if (document.fonts?.load) {
-    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
+    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
   }
   draw();
   paintStickerSamples();
@@ -9258,6 +9465,7 @@ function redraw() {
   paintAsyPixelBubbleSamples();
   paintWidePixelBubbleSamples();
   paintBlueBrushSamples();
+  paintRedBrushSamples();
   paintBrushSamples();
   paintQuotesSamples();
   paintPinSamples();
@@ -9821,6 +10029,7 @@ function buildStylePicker() {
       if (item.id === 'widepixelbubble') return '<canvas class="sample-canvas sample-canvas-widepixelbubble" width="190" height="120"></canvas>';
       if (item.id === 'brushstroke') return '<canvas class="sample-canvas sample-canvas-brushstroke" width="190" height="120"></canvas>';
       if (item.id === 'bluebrush') return '<canvas class="sample-canvas sample-canvas-bluebrush" width="190" height="120"></canvas>';
+      if (item.id === 'redbrush') return '<canvas class="sample-canvas sample-canvas-redbrush" width="190" height="120"></canvas>';
       if (item.id === 'pin') return '<canvas class="sample-canvas sample-canvas-pin" width="190" height="120"></canvas>';
       if (item.id === 'music') return '<canvas class="sample-canvas sample-canvas-music" width="190" height="120"></canvas>';
       if (item.id === 'frame') return '<canvas class="sample-canvas sample-canvas-frame" width="190" height="120"></canvas>';
@@ -13672,6 +13881,69 @@ function paintBlueBrushSamples() {
       // If painting fails, fall back to the CSS approximation.
       const span = document.createElement('span');
       span.className = 'sample-bluebrush';
+      span.textContent = tr('متن شما');
+      cv.replaceWith(span);
+    }
+  }
+}
+function paintRedBrushSamples() {
+  for (const cv of document.querySelectorAll('#stylePicker canvas.sample-canvas-redbrush')) {
+    try {
+      const sctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      sctx.clearRect(0, 0, W, H);
+      const prevCtx = ctx;
+      ctx = sctx;
+      try {
+        ctx.textBaseline = 'middle';
+        // The sample text, laid out exactly like draw() does it: the
+        // band scales with the rail, like the body text.
+        const textFs = state.size;
+        ctx.font = `${state.weight} ${textFs}px ${fontFamily()}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${state.letterSpacing}px`;
+        const lineRanges = wrapLineRanges(tr('متن شما'), 1080 - 160);
+        const lines = lineRanges.map((r) => r.text);
+        const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
+        const blockH = lines.length * lineHeight;
+        const maxLw = Math.max(0, ...lines.map((l) => lineWidth(l)));
+        const gaps = lineRanges.map((lr, li) => justifyGap(lines[li], lineWidth(lines[li]), maxLw));
+        const redBrushL = redBrushLayout(textFs, maxLw, blockH, lineHeight, 1080, 540);
+        const blockCx = 540 + redBrushL.blockShift;
+        // The sample's text aligns inside the band too (same alignW
+        // rule as draw()).
+        const alignW = redBrushL.w - redBrushL.padLeft - redBrushL.padRight;
+        // Fit the whole band INTO the sample canvas, centred, keeping
+        // the aspect — a uniform scale, so nothing is squashed. The
+        // band has no offset shadow copy, so the fit counts only the
+        // band itself.
+        const s = Math.min(W / redBrushL.w, H / redBrushL.h);
+        const cardCx = redBrushL.x + redBrushL.w / 2, cardCy = redBrushL.y + redBrushL.h / 2;
+        ctx.save();
+        try {
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(s, s);
+          ctx.translate(-cardCx, -cardCy);
+          paintRedBrush(redBrushL, textFs);
+          let y = 1080 / 2 - blockH / 2 + lineHeight / 2;
+          for (let li = 0; li < lines.length; li++) {
+            const line = lines[li];
+            const lw = lineWidth(line);
+            const lcx = alignCx(lw, alignW, line, gaps[li], blockCx);
+            const visLw = lw + gaps[li] * Math.max(0, line.split(' ').filter((w) => w !== '').length - 1);
+            lineJustifyGap = gaps[li];
+            STYLE_PAINT.redbrush(line, lcx, y, visLw, textFs);
+            y += lineHeight;
+          }
+        } finally {
+          ctx.restore();
+        }
+      } finally {
+        ctx = prevCtx;
+      }
+    } catch {
+      // If painting fails, fall back to the CSS approximation.
+      const span = document.createElement('span');
+      span.className = 'sample-redbrush';
       span.textContent = tr('متن شما');
       cv.replaceWith(span);
     }
