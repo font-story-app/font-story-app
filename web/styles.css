@@ -629,6 +629,12 @@ body.editing .sheet, body.editing .tabbar { display: none; }
 .pick-card .sample canvas.sample-canvas-cartoon3dbutton {
   height: 60px;
 }
+.pick-card .sample canvas.sample-canvas-bluepill {
+  height: 60px;
+}
+.pick-card .sample canvas.sample-canvas-greenpill {
+  height: 60px;
+}
 .pick-card .name { display: block; font-size: 12px; margin-top: 4px; color: rgba(255,255,255,0.85); }
 /* Font filter pills next to the «فونت» heading */
 .font-filters { display: flex; gap: 6px; }
@@ -821,6 +827,8 @@ body.editing .sheet, body.editing .tabbar { display: none; }
 .sample-tornpaper { background: #ffffff; color: #181818; border: 1px solid #dddddd; border-radius: 4px; padding: 0 10px; }
 .sample-askcard { background: #f3f3f4; color: #1b1b1b; border-radius: 4px; padding: 0 10px; }
 .sample-cartoon3dbutton { background: #f7b239; color: #fff; }
+.sample-bluepill { background: #4c97f6; color: #fff; }
+.sample-greenpill { background: #39ba1a; color: #fff7d1; }
 /* Dry-brush preview fallback (used only if the canvas paint fails). */
 .sample-brushstroke { background: #241e5a; color: #fff; border-radius: 4px; padding: 0 10px; }
 

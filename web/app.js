@@ -144,6 +144,8 @@ const STYLES = [
   { id: 'tornpaper', label: 'نوار کاغذ پاره' },
   { id: 'askcard', label: 'کارت سؤال' },
   { id: 'cartoon3dbutton', label: 'دکمه کارتونی' },
+  { id: 'bluepill', label: 'دکمه کپسولی آبی' },
+  { id: 'greenpill', label: 'دکمه کپسولی سبز' },
 ];
 
 const COLORS = ['#FFFFFF', '#1F2421', '#E6483F', '#F4D93E', '#3FA98A', '#2E7DD1',
@@ -871,6 +873,51 @@ const STYLE_CONTROLS = {
     { key: 'cartoonBaseC', label: 'رنگ پایه', type: 'color', def: '#d9630a' },
     { key: 'cartoonOutlineC', label: 'رنگ حاشیه', type: 'color', def: '#2b1106' },
     { key: 'cartoonStroke', label: 'ضخامت خط دور', type: 'range', min: 0, max: 40, step: 1, def: 22, unit: '٪' },
+    { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
+    { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
+  ],
+  // Blue 3D pill button (Reza, 2026-11-29 — his createBlue3DPillButton
+  // code): a full-pill button — dark-blue 3D base strip below a
+  // vertical-gradient blue face, white text with a thick dark-blue
+  // outline (two-layer stroke + fill). No border, no gloss, no
+  // bevel ring (unlike the cartoon button): the face fills the
+  // whole width, the base shows only as the strip below it. The
+  // inset top highlight is approximated with a white gradient
+  // (canvas has no inset box-shadow).
+  bluepill: [
+    { key: 'bluePillCardW', label: 'عرض کادر', type: 'range', min: 0, max: 900, step: 1, def: 0, unit: 'px' },
+    { key: 'bluePillCardH', label: 'ارتفاع کادر', type: 'range', min: 0, max: 800, step: 1, def: 0, unit: 'px' },
+    { key: 'bluePillPadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 150, step: 1, def: 33, unit: '٪', editable: true },
+    { key: 'bluePillPadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 150, step: 1, def: 38, unit: '٪', editable: true },
+    { key: 'bluePillPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 93, unit: '٪', editable: true },
+    { key: 'bluePillPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 93, unit: '٪', editable: true },
+    { key: 'bluePillFaceC', label: 'رنگ وجه', type: 'color', def: '#4c97f6' },
+    { key: 'bluePillBaseC', label: 'رنگ پایه', type: 'color', def: '#226bd1' },
+    { key: 'bluePillOutlineC', label: 'رنگ خط دور', type: 'color', def: '#204b96' },
+    { key: 'bluePillStroke', label: 'ضخامت خط دور', type: 'range', min: 0, max: 40, step: 1, def: 16, unit: '٪' },
+    { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
+    { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
+  ],
+  // Green layered pill button (Reza, 2026-11-29 — his
+  // createGreenLayeredPillButton code): THREE nested full pills —
+  // a bright-green outer ring with a thin dark border, a dark
+  // recessed groove, and a raised inner face with two gloss spots
+  // (oval + dot, top-right) and cream text with a hard dark-green
+  // shadow below it. All gradient stops are derived from the two
+  // colours via his shiftHex (verbatim). The four inset
+  // box-shadows (ring highlight, groove shadow, face top
+  // highlight, face bottom shadow) are approximated with clipped
+  // gradients — canvas has no inset box-shadow (the glossypill
+  // bevel precedent).
+  greenpill: [
+    { key: 'greenPillCardW', label: 'عرض کادر', type: 'range', min: 0, max: 900, step: 1, def: 0, unit: 'px' },
+    { key: 'greenPillCardH', label: 'ارتفاع کادر', type: 'range', min: 0, max: 800, step: 1, def: 0, unit: 'px' },
+    { key: 'greenPillPadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 150, step: 1, def: 30, unit: '٪', editable: true },
+    { key: 'greenPillPadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 150, step: 1, def: 35, unit: '٪', editable: true },
+    { key: 'greenPillPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 93, unit: '٪', editable: true },
+    { key: 'greenPillPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 93, unit: '٪', editable: true },
+    { key: 'greenPillRingC', label: 'رنگ حلقه', type: 'color', def: '#34d622' },
+    { key: 'greenPillFaceC', label: 'رنگ وجه', type: 'color', def: '#39ba1a' },
     { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
     { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
   ],
@@ -3532,6 +3579,32 @@ const STYLE_PAINT = {
     const outline = sp('cartoonOutlineC') ?? '#2b1106';
     strokeWords(line, cx, y, outline, fs * (sp('cartoonStroke') ?? 22) / 100);
     ctx.fillStyle = state.colorTouched ? state.color : '#ffffff';
+    drawWords(line, cx, y);
+  },
+  bluepill: (line, cx, y, lw, fs) => {
+    // His two-layer text (Reza 2026-11-29 — his createBlue3DPillButton
+    // code): a thick outline-coloured stroke underneath (his
+    // WebkitTextStroke + paint-order stroke fill), then the pure
+    // white fill on top. The stroke width is his 12px clamp at
+    // his 70.56px font = 17% of fs (a knob, def 16). The colour
+    // tab wins for the fill once picked, else his white.
+    const outline = sp('bluePillOutlineC') ?? '#204b96';
+    strokeWords(line, cx, y, outline, fs * (sp('bluePillStroke') ?? 16) / 100);
+    ctx.fillStyle = state.colorTouched ? state.color : '#ffffff';
+    drawWords(line, cx, y);
+  },
+  greenpill: (line, cx, y, lw, fs) => {
+    // His text (Reza 2026-11-29 — his createGreenLayeredPillButton
+    // code): cream text with a HARD dark-green shadow straight
+    // below it (his text-shadow 0 0.08em 0, no blur — one solid
+    // offset copy, the overlappill pattern with a single layer).
+    // The shadow colour is derived from the face colour (his
+    // shiftHex -65), not a knob. The colour tab wins for the fill
+    // once picked, else his cream #fff7d1.
+    const shadowC = greenPillShift(sp('greenPillFaceC') ?? '#39ba1a', -65);
+    ctx.fillStyle = shadowC;
+    drawWords(line, cx, y, 0, fs * 0.08, 'fill', false);
+    ctx.fillStyle = state.colorTouched ? state.color : '#fff7d1';
     drawWords(line, cx, y);
   },
   brushstroke: (line, cx, y) => {
@@ -10716,6 +10789,263 @@ function paintCartoonButton(l, fs) {
   ctx.restore();
 }
 
+// His shiftHex (Reza 2026-11-29 — his createBlue3DPillButton code):
+// shifts each channel toward white (positive) or black (negative),
+// clamped 0-255; returns an rgb() string (never feed it to
+// hexToRgba — that parses hex only).
+function bluePillShift(hex, amount) {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return hex;
+  const r = Math.max(0, Math.min(255, parseInt(clean.slice(0, 2), 16) + amount));
+  const g = Math.max(0, Math.min(255, parseInt(clean.slice(2, 4), 16) + amount));
+  const b = Math.max(0, Math.min(255, parseInt(clean.slice(4, 6), 16) + amount));
+  return `rgb(${r}, ${g}, ${b})`;
+}
+// The wrap cap (the cartoonWrapWidth pattern): the text wraps at
+// the max box width (1026) minus the side pads — so a long text
+// never pokes past the button's sides.
+function bluePillWrapWidth() {
+  const fs = state.size;
+  const mL = Math.max(0, sp('bluePillPadLeft') ?? 93) / 100 * fs;
+  const mR = Math.max(0, sp('bluePillPadRight') ?? 93) / 100 * fs;
+  return Math.max(40, 1026 - mL - mR);
+}
+function bluePillLayout(fs, maxLw, blockH, lineHeight, h, cx) {
+  const mL = Math.max(0, sp('bluePillPadLeft') ?? 93) / 100 * fs;
+  const mR = Math.max(0, sp('bluePillPadRight') ?? 93) / 100 * fs;
+  const mT = Math.max(0, sp('bluePillPadTop') ?? 33) / 100 * fs;
+  const mB = Math.max(0, sp('bluePillPadBottom') ?? 38) / 100 * fs;
+  // His base extrusion (padding-bottom clamp 13px at his 720
+  // viewport) is a fixed 0.18x fs, like the cartoon button's
+  // fixed depth — it never scales with the pads.
+  const depth = 0.18 * fs;
+  const extraH = Math.max(0, (sp('bluePillCardH') ?? 0) - (blockH + mT + mB));
+  const faceH = blockH + mT + mB + extraH;
+  const w = Math.min(Math.max(maxLw + mL + mR, sp('bluePillCardW')), 1026);
+  const hh = faceH + depth;
+  const effPadTop = mT + extraH / 2;
+  const effPadBottom = mB + extraH / 2;
+  const blockShift = (mL - mR) / 2;
+  return {
+    x: cx - w / 2, y: h / 2 - blockH / 2 - effPadTop, w, h: hh,
+    faceH, depth,
+    faceX: cx - w / 2, faceY: h / 2 - blockH / 2 - effPadTop,
+    faceW: w,
+    padX: (mL + mR) / 2, padLeft: mL, padRight: mR,
+    padTop: effPadTop, padBottom: effPadBottom, blockShift,
+  };
+}
+function paintBluePill(l, fs) {
+  const faceC = sp('bluePillFaceC') ?? '#4c97f6';
+  const baseC = sp('bluePillBaseC') ?? '#226bd1';
+  const topC = bluePillShift(faceC, 28);
+  const bottomC = bluePillShift(faceC, -22);
+  // 1) Outer (the base colour) with his soft drop shadow
+  // (0 14px 28px rgba(0,0,0,0.18)). Full pill radius = h/2.
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.18)';
+  ctx.shadowOffsetY = 21;
+  ctx.shadowBlur = 42;
+  ctx.fillStyle = baseC;
+  roundRect(l.x, l.y, l.w, l.h, l.h / 2);
+  ctx.fill();
+  ctx.restore();
+  // 2) Face: vertical gradient, lightened top -> face colour at
+  // 45% -> darkened bottom. Full pill radius = faceH/2. The face
+  // covers the outer's top, so only the base strip shows below.
+  const g = ctx.createLinearGradient(0, l.faceY, 0, l.faceY + l.faceH);
+  g.addColorStop(0, topC);
+  g.addColorStop(0.45, faceC);
+  g.addColorStop(1, bottomC);
+  ctx.fillStyle = g;
+  roundRect(l.faceX, l.faceY, l.faceW, l.faceH, l.faceH / 2);
+  ctx.fill();
+  // 3) Top highlight: his inset box-shadow (inset 0 2px 3px white
+  // 0.28) has no canvas equivalent — approximated with a soft
+  // white gradient over the top quarter of the face, clipped to
+  // the face (the glossypill bevel precedent).
+  ctx.save();
+  roundRect(l.faceX, l.faceY, l.faceW, l.faceH, l.faceH / 2);
+  ctx.clip();
+  const hg = ctx.createLinearGradient(0, l.faceY, 0, l.faceY + l.faceH * 0.25);
+  hg.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+  hg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = hg;
+  ctx.fillRect(l.faceX, l.faceY, l.faceW, l.faceH * 0.25);
+  ctx.restore();
+}
+
+// His shiftHex (Reza 2026-11-29 — his createGreenLayeredPillButton
+// code): shifts each channel toward white (positive) or black
+// (negative), clamped 0-255; with alpha < 1 it returns an rgba()
+// string, otherwise rgb(). Never feed the result to hexToRgba —
+// that parses hex only.
+function greenPillShift(hex, amount, alpha = 1) {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return hex;
+  const r = Math.max(0, Math.min(255, parseInt(clean.slice(0, 2), 16) + amount));
+  const g = Math.max(0, Math.min(255, parseInt(clean.slice(2, 4), 16) + amount));
+  const b = Math.max(0, Math.min(255, parseInt(clean.slice(4, 6), 16) + amount));
+  return alpha < 1 ? `rgba(${r}, ${g}, ${b}, ${alpha})` : `rgb(${r}, ${g}, ${b})`;
+}
+// The wrap cap (the bluePillWrapWidth pattern): the text wraps at
+// the max box width (1026) minus the face pads and the chrome
+// (ring + groove) on both sides — so a long text never pokes past
+// the button's sides.
+function greenPillWrapWidth() {
+  const fs = state.size;
+  const mL = Math.max(0, sp('greenPillPadLeft') ?? 93) / 100 * fs;
+  const mR = Math.max(0, sp('greenPillPadRight') ?? 93) / 100 * fs;
+  const chrome = 0.24 * fs;
+  return Math.max(40, 1026 - mL - mR - 2 * chrome);
+}
+function greenPillLayout(fs, maxLw, blockH, lineHeight, h, cx) {
+  const mL = Math.max(0, sp('greenPillPadLeft') ?? 93) / 100 * fs;
+  const mR = Math.max(0, sp('greenPillPadRight') ?? 93) / 100 * fs;
+  const mT = Math.max(0, sp('greenPillPadTop') ?? 30) / 100 * fs;
+  const mB = Math.max(0, sp('greenPillPadBottom') ?? 35) / 100 * fs;
+  // His chrome (fixed fractions of fs, like the blue pill's fixed
+  // depth): the outer ring band is his 12px padding (0.16x fs);
+  // the groove is his 4px top / 6px sides / 14px bottom padding
+  // (0.05 / 0.08 / 0.19x fs); the outer border is his 3px
+  // (0.04x fs), stroked inside the outer edge.
+  const ring = 0.16 * fs;
+  const grooveT = 0.05 * fs;
+  const grooveSide = 0.08 * fs;
+  const grooveB = 0.19 * fs;
+  const borderW = 0.04 * fs;
+  const chromeSide = ring + grooveSide;
+  const extraH = Math.max(0, (sp('greenPillCardH') ?? 0) - (blockH + mT + mB));
+  const faceH = blockH + mT + mB + extraH;
+  const grooveH = faceH + grooveT + grooveB;
+  const hh = grooveH + 2 * ring;
+  const w = Math.min(Math.max(maxLw + mL + mR + 2 * chromeSide, sp('greenPillCardW')), 1026);
+  const effPadTop = ring + grooveT + mT + extraH / 2;
+  const effPadBottom = ring + grooveB + mB + extraH / 2;
+  const blockShift = (mL - mR) / 2;
+  return {
+    x: cx - w / 2, y: h / 2 - blockH / 2 - effPadTop, w, h: hh,
+    faceH, grooveH, ring, grooveT, grooveSide, grooveB, borderW,
+    faceX: cx - w / 2 + chromeSide, faceY: h / 2 - blockH / 2 - effPadTop + ring + grooveT,
+    faceW: w - 2 * chromeSide,
+    grooveX: cx - w / 2 + ring, grooveY: h / 2 - blockH / 2 - effPadTop + ring,
+    grooveW: w - 2 * ring,
+    padX: (mL + mR) / 2 + chromeSide, padLeft: mL + chromeSide, padRight: mR + chromeSide,
+    padTop: effPadTop, padBottom: effPadBottom, blockShift,
+  };
+}
+function paintGreenPill(l, fs) {
+  const ringC = sp('greenPillRingC') ?? '#34d622';
+  const faceC = sp('greenPillFaceC') ?? '#39ba1a';
+  const ringTop = greenPillShift(ringC, 18);
+  const ringBottom = greenPillShift(ringC, -14);
+  const borderC = greenPillShift(faceC, -42);
+  const grooveDark = greenPillShift(faceC, -48);
+  const grooveBottom = greenPillShift(faceC, -34);
+  const faceTop = greenPillShift(faceC, 16);
+  const faceBottom = greenPillShift(faceC, -14);
+  const glossC = greenPillShift(ringC, 75, 0.36);
+  const faceHi = greenPillShift(ringC, 60, 0.45);
+  const rOuter = l.h / 2;
+  const rGroove = l.grooveH / 2;
+  const rFace = l.faceH / 2;
+  // 1) Outer ring: vertical gradient, lightened top -> ring at
+  // 55% -> darkened bottom, with his soft drop shadow (0 12px
+  // 26px rgba(0,0,0,0.22)). Full pill radius = h/2.
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+  ctx.shadowOffsetY = 18;
+  ctx.shadowBlur = 39;
+  const rg = ctx.createLinearGradient(0, l.y, 0, l.y + l.h);
+  rg.addColorStop(0, ringTop);
+  rg.addColorStop(0.55, ringC);
+  rg.addColorStop(1, ringBottom);
+  ctx.fillStyle = rg;
+  roundRect(l.x, l.y, l.w, l.h, rOuter);
+  ctx.fill();
+  ctx.restore();
+  // 1b) Ring top highlight: his inset 0 2px 2px white 0.28 has no
+  // canvas equivalent — a soft white gradient over the top of the
+  // ring, clipped to it (the groove and face cover the middle
+  // when they paint over it).
+  ctx.save();
+  roundRect(l.x, l.y, l.w, l.h, rOuter);
+  ctx.clip();
+  const rhg = ctx.createLinearGradient(0, l.y, 0, l.y + l.h * 0.14);
+  rhg.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+  rhg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = rhg;
+  ctx.fillRect(l.x, l.y, l.w, l.h * 0.14);
+  ctx.restore();
+  // 1c) Outer border: his 3px solid dark line, stroked inside the
+  // outer edge (the sewingpin frame pattern).
+  ctx.save();
+  ctx.strokeStyle = borderC;
+  ctx.lineWidth = l.borderW;
+  roundRect(l.x + l.borderW / 2, l.y + l.borderW / 2, l.w - l.borderW, l.h - l.borderW, Math.max(0, rOuter - l.borderW / 2));
+  ctx.stroke();
+  ctx.restore();
+  // 2) Recessed groove: vertical gradient, dark top -> less dark
+  // bottom. Full pill radius = grooveH/2.
+  const gg = ctx.createLinearGradient(0, l.grooveY, 0, l.grooveY + l.grooveH);
+  gg.addColorStop(0, grooveDark);
+  gg.addColorStop(1, grooveBottom);
+  ctx.fillStyle = gg;
+  roundRect(l.grooveX, l.grooveY, l.grooveW, l.grooveH, rGroove);
+  ctx.fill();
+  // 2b) Groove top shadow: his inset 0 2px 4px black 0.2 — a dark
+  // gradient over the top of the groove, clipped to it (the face
+  // covers the middle when it paints over it).
+  ctx.save();
+  roundRect(l.grooveX, l.grooveY, l.grooveW, l.grooveH, rGroove);
+  ctx.clip();
+  const gsg = ctx.createLinearGradient(0, l.grooveY, 0, l.grooveY + l.grooveH * 0.12);
+  gsg.addColorStop(0, 'rgba(0, 0, 0, 0.2)');
+  gsg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = gsg;
+  ctx.fillRect(l.grooveX, l.grooveY, l.grooveW, l.grooveH * 0.12);
+  ctx.restore();
+  // 3) Inner face: vertical gradient, lightened top -> face at
+  // 50% -> darkened bottom. Full pill radius = faceH/2.
+  const fg = ctx.createLinearGradient(0, l.faceY, 0, l.faceY + l.faceH);
+  fg.addColorStop(0, faceTop);
+  fg.addColorStop(0.5, faceC);
+  fg.addColorStop(1, faceBottom);
+  ctx.fillStyle = fg;
+  roundRect(l.faceX, l.faceY, l.faceW, l.faceH, rFace);
+  ctx.fill();
+  // 3b) Face insets, clipped to the face: his top highlight
+  // (inset 0 3px 3px light green 0.45) and his bottom shadow
+  // (inset 0 -2px 4px black 0.14) — both approximated with
+  // gradients (the glossypill bevel precedent).
+  ctx.save();
+  roundRect(l.faceX, l.faceY, l.faceW, l.faceH, rFace);
+  ctx.clip();
+  const fhg = ctx.createLinearGradient(0, l.faceY, 0, l.faceY + l.faceH * 0.12);
+  fhg.addColorStop(0, faceHi);
+  fhg.addColorStop(1, greenPillShift(ringC, 60, 0));
+  ctx.fillStyle = fhg;
+  ctx.fillRect(l.faceX, l.faceY, l.faceW, l.faceH * 0.12);
+  const fsg = ctx.createLinearGradient(0, l.faceY + l.faceH * 0.9, 0, l.faceY + l.faceH);
+  fsg.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  fsg.addColorStop(1, 'rgba(0, 0, 0, 0.14)');
+  ctx.fillStyle = fsg;
+  ctx.fillRect(l.faceX, l.faceY + l.faceH * 0.9, l.faceW, l.faceH * 0.1);
+  // 3c) Gloss spots (his overflow: hidden): the big oval and the
+  // small dot, top-RIGHT of the face (physical right, like his
+  // CSS right:). Both in his gloss colour.
+  ctx.fillStyle = glossC;
+  const ow = 0.79 * fs, oh = 0.33 * fs, ot = 0.205 * fs, or = 0.88 * fs;
+  ctx.beginPath();
+  ctx.ellipse(l.faceX + l.faceW - or - ow / 2, l.faceY + ot + oh / 2, ow / 2, oh / 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const dw = 0.245 * fs, dt = 0.26 * fs, dr = 1.87 * fs;
+  ctx.beginPath();
+  ctx.ellipse(l.faceX + l.faceW - dr - dw / 2, l.faceY + dt + dw / 2, dw / 2, dw / 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 // The quotes frame layout (Reza 2026-11-23 — his createQuoteFrameStyle
 // code): a teal rounded frame drawn as TWO stroked paths (not a closed
 // rect) with a gap in the top edge and a gap in the bottom edge, a pair
@@ -10906,7 +11236,7 @@ function draw() {
   // Angular bubble: the text wraps inside the white body (see
   // angularWrapWidth) — the body is only 0.6258 of the box, so a
   // line wrapped at the canvas width would outgrow it.
-  const wrapWidth = quoteRef ? quoteRef.refMaxLw : state.style === 'angularbubble' ? angularWrapWidth() : state.style === 'handbubble' ? handWrapWidth() : state.style === 'sketchframe' ? sketchWrapWidth() : state.style === 'glossypill' ? glossyWrapWidth() : state.style === 'doodle' ? doodleWrapWidth() : state.style === 'tornpaper' ? tornWrapWidth() : state.style === 'askcard' ? askWrapWidth() : state.style === 'cartoon3dbutton' ? cartoonWrapWidth() : maxWidth;
+  const wrapWidth = quoteRef ? quoteRef.refMaxLw : state.style === 'angularbubble' ? angularWrapWidth() : state.style === 'handbubble' ? handWrapWidth() : state.style === 'sketchframe' ? sketchWrapWidth() : state.style === 'glossypill' ? glossyWrapWidth() : state.style === 'doodle' ? doodleWrapWidth() : state.style === 'tornpaper' ? tornWrapWidth() : state.style === 'askcard' ? askWrapWidth() : state.style === 'cartoon3dbutton' ? cartoonWrapWidth() : state.style === 'bluepill' ? bluePillWrapWidth() : state.style === 'greenpill' ? greenPillWrapWidth() : maxWidth;
   const lineRanges = wrapLineRanges(state.text || '…', wrapWidth);
   const lines = lineRanges.map((r) => r.text);
   const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
@@ -11146,6 +11476,8 @@ function draw() {
   const tornpaperL = state.style === 'tornpaper' ? tornPaperLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const askcardL = state.style === 'askcard' ? askLayout(fontSize, maxLw, blockH, lineHeight, h, cx) : null;
   const cartoonL = state.style === 'cartoon3dbutton' ? cartoonButtonLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
+  const bluePillL = state.style === 'bluepill' ? bluePillLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
+  const greenPillL = state.style === 'greenpill' ? greenPillLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   // The quotes frame is a fixed card (see quoteRefLayout): sized from
   // the reference text width and the taller of the reference / current
   // block height, so the sliders never move it — only the text inside
@@ -11156,7 +11488,7 @@ function draw() {
     const L = quoteFrameLayout(QUOTE_REF_FS, quoteRef.refMaxLw, Math.max(quoteRef.refBlockH, blockH));
     return { L, w: L.bw, h: L.bh, padX: L.framePadX, blockShift: 0, y: h / 2 - L.bh / 2, x: cx - L.bw / 2 };
   })() : null;
-  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || overlapL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || doodleL || tornpaperL || askcardL || cartoonL || quotesL;
+  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || overlapL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || doodleL || tornpaperL || askcardL || cartoonL || bluePillL || greenPillL || quotesL;
   // Box styles (squarebox/lightbox/gradline) have no frame layout:
   // their side pads are read here so the text centres in the box's
   // inner width, and the box paint below reuses them.
@@ -11169,7 +11501,7 @@ function draw() {
   // itself stays centred). alignW is maxLw for every other style, so
   // the three call sites below (line anchor, caret, editor) are
   // unchanged for them.
-  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || doodleL || tornpaperL || askcardL || cartoonL || quotesL;
+  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || doodleL || tornpaperL || askcardL || cartoonL || bluePillL || greenPillL || quotesL;
   const alignW = bubbleL ? bubbleL.w - (bubbleL.padLeft ?? bubbleL.padX) - (bubbleL.padRight ?? bubbleL.padX) : maxLw;
   lastBlock = {
     cx, cy: frameL ? frameL.y + frameL.h / 2 : h / 2,
@@ -11448,6 +11780,8 @@ function draw() {
   if (tornpaperL) paintTornPaper(tornpaperL, textFs);
   if (askcardL) paintAskCard(askcardL, textFs);
   if (cartoonL) paintCartoonButton(cartoonL, textFs);
+  if (bluePillL) paintBluePill(bluePillL, textFs);
+  if (greenPillL) paintGreenPill(greenPillL, textFs);
 
   // Re-assert the text font state before painting the lines: the card
   // paints above may change ctx.font for their chrome (the glass
@@ -11612,7 +11946,7 @@ function syncEditorLayout(fontSize, lineHeight, blockH, maxLw, shift = 0) {
 function redraw() {
   // Wait for webfonts so the canvas uses the real font, not a fallback.
   if (document.fonts?.load) {
-    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintOliveSplatterSamples(); paintTealMarkerSamples(); paintSlateScallopSamples(); paintSketchFrameSamples(); paintGlossyPillSamples(); paintDoodleSamples(); paintTornPaperSamples(); paintAskCardSamples(); paintCartoonButtonSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintOverlapPillSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
+    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintOliveSplatterSamples(); paintTealMarkerSamples(); paintSlateScallopSamples(); paintSketchFrameSamples(); paintGlossyPillSamples(); paintDoodleSamples(); paintTornPaperSamples(); paintAskCardSamples(); paintCartoonButtonSamples(); paintBluePillSamples(); paintGreenPillSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintOverlapPillSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
   }
   draw();
   paintStickerSamples();
@@ -11646,6 +11980,8 @@ function redraw() {
   paintTornPaperSamples();
   paintAskCardSamples();
   paintCartoonButtonSamples();
+  paintBluePillSamples();
+  paintGreenPillSamples();
   paintBrushSamples();
   paintQuotesSamples();
   paintPinSamples();
@@ -12239,6 +12575,8 @@ function buildStylePicker() {
       if (item.id === 'tornpaper') return '<canvas class="sample-canvas sample-canvas-tornpaper" width="190" height="120"></canvas>';
       if (item.id === 'askcard') return '<canvas class="sample-canvas sample-canvas-askcard" width="190" height="120"></canvas>';
       if (item.id === 'cartoon3dbutton') return '<canvas class="sample-canvas sample-canvas-cartoon3dbutton" width="190" height="120"></canvas>';
+      if (item.id === 'bluepill') return '<canvas class="sample-canvas sample-canvas-bluepill" width="190" height="120"></canvas>';
+      if (item.id === 'greenpill') return '<canvas class="sample-canvas sample-canvas-greenpill" width="190" height="120"></canvas>';
       if (item.id === 'pin') return '<canvas class="sample-canvas sample-canvas-pin" width="190" height="120"></canvas>';
       if (item.id === 'music') return '<canvas class="sample-canvas sample-canvas-music" width="190" height="120"></canvas>';
       if (item.id === 'frame') return '<canvas class="sample-canvas sample-canvas-frame" width="190" height="120"></canvas>';
@@ -16931,6 +17269,142 @@ function paintCartoonButtonSamples() {
       // If painting fails, fall back to the CSS approximation.
       const span = document.createElement('span');
       span.className = 'sample-cartoon3dbutton';
+      span.textContent = tr('متن شما');
+      cv.replaceWith(span);
+    }
+  }
+}
+
+function paintBluePillSamples() {
+  for (const cv of document.querySelectorAll('#stylePicker canvas.sample-canvas-bluepill')) {
+    try {
+      const sctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      sctx.clearRect(0, 0, W, H);
+      const prevCtx = ctx;
+      ctx = sctx;
+      try {
+        ctx.textBaseline = 'middle';
+        // The sample text, laid out exactly like draw() does it:
+        // the button scales with the rail, like the body text.
+        // The text wraps at bluePillWrapWidth() (the max box width
+        // minus the side pads), not at the full maxWidth —
+        // otherwise it would poke past the button's sides in the
+        // miniature.
+        const textFs = state.size;
+        ctx.font = `${state.weight} ${textFs}px ${fontFamily()}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${state.letterSpacing}px`;
+        const lineRanges = wrapLineRanges(tr('متن شما'), bluePillWrapWidth());
+        const lines = lineRanges.map((r) => r.text);
+        const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
+        const blockH = lines.length * lineHeight;
+        const maxLw = Math.max(0, ...lines.map((l) => lineWidth(l)));
+        const gaps = lineRanges.map((lr, li) => justifyGap(lines[li], lineWidth(lines[li]), maxLw));
+        const bluePillL = bluePillLayout(textFs, maxLw, blockH, lineHeight, 1080, 540);
+        const blockCx = 540 + bluePillL.blockShift;
+        // The sample's text aligns inside the button too (same
+        // alignW rule as draw()).
+        const alignW = bluePillL.w - bluePillL.padLeft - bluePillL.padRight;
+        // Fit the whole button INTO the sample canvas, centred,
+        // keeping the aspect — a uniform scale, so nothing is
+        // squashed. The soft drop shadow may clip at the edge;
+        // the button itself is fully visible.
+        const s = Math.min(W / bluePillL.w, H / bluePillL.h);
+        const cardCx = bluePillL.x + bluePillL.w / 2, cardCy = bluePillL.y + bluePillL.h / 2;
+        ctx.save();
+        try {
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(s, s);
+          ctx.translate(-cardCx, -cardCy);
+          paintBluePill(bluePillL, textFs);
+          let y = 1080 / 2 - blockH / 2 + lineHeight / 2;
+          for (let li = 0; li < lines.length; li++) {
+            const line = lines[li];
+            const lw = lineWidth(line);
+            const lcx = alignCx(lw, alignW, line, gaps[li], blockCx);
+            const visLw = lw + gaps[li] * Math.max(0, line.split(' ').filter((w) => w !== '').length - 1);
+            lineJustifyGap = gaps[li];
+            STYLE_PAINT.bluepill(line, lcx, y, visLw, textFs);
+            y += lineHeight;
+          }
+        } finally {
+          ctx.restore();
+        }
+      } finally {
+        ctx = prevCtx;
+      }
+    } catch {
+      // If painting fails, fall back to the CSS approximation.
+      const span = document.createElement('span');
+      span.className = 'sample-bluepill';
+      span.textContent = tr('متن شما');
+      cv.replaceWith(span);
+    }
+  }
+}
+
+function paintGreenPillSamples() {
+  for (const cv of document.querySelectorAll('#stylePicker canvas.sample-canvas-greenpill')) {
+    try {
+      const sctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      sctx.clearRect(0, 0, W, H);
+      const prevCtx = ctx;
+      ctx = sctx;
+      try {
+        ctx.textBaseline = 'middle';
+        // The sample text, laid out exactly like draw() does it:
+        // the button scales with the rail, like the body text.
+        // The text wraps at greenPillWrapWidth() (the max box
+        // width minus the face pads and the chrome), not at the
+        // full maxWidth — otherwise it would poke past the
+        // button's sides in the miniature.
+        const textFs = state.size;
+        ctx.font = `${state.weight} ${textFs}px ${fontFamily()}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${state.letterSpacing}px`;
+        const lineRanges = wrapLineRanges(tr('متن شما'), greenPillWrapWidth());
+        const lines = lineRanges.map((r) => r.text);
+        const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
+        const blockH = lines.length * lineHeight;
+        const maxLw = Math.max(0, ...lines.map((l) => lineWidth(l)));
+        const gaps = lineRanges.map((lr, li) => justifyGap(lines[li], lineWidth(lines[li]), maxLw));
+        const greenPillL = greenPillLayout(textFs, maxLw, blockH, lineHeight, 1080, 540);
+        const blockCx = 540 + greenPillL.blockShift;
+        // The sample's text aligns inside the button too (same
+        // alignW rule as draw()).
+        const alignW = greenPillL.w - greenPillL.padLeft - greenPillL.padRight;
+        // Fit the whole button INTO the sample canvas, centred,
+        // keeping the aspect — a uniform scale, so nothing is
+        // squashed. The soft drop shadow may clip at the edge;
+        // the button itself is fully visible.
+        const s = Math.min(W / greenPillL.w, H / greenPillL.h);
+        const cardCx = greenPillL.x + greenPillL.w / 2, cardCy = greenPillL.y + greenPillL.h / 2;
+        ctx.save();
+        try {
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(s, s);
+          ctx.translate(-cardCx, -cardCy);
+          paintGreenPill(greenPillL, textFs);
+          let y = 1080 / 2 - blockH / 2 + lineHeight / 2;
+          for (let li = 0; li < lines.length; li++) {
+            const line = lines[li];
+            const lw = lineWidth(line);
+            const lcx = alignCx(lw, alignW, line, gaps[li], blockCx);
+            const visLw = lw + gaps[li] * Math.max(0, line.split(' ').filter((w) => w !== '').length - 1);
+            lineJustifyGap = gaps[li];
+            STYLE_PAINT.greenpill(line, lcx, y, visLw, textFs);
+            y += lineHeight;
+          }
+        } finally {
+          ctx.restore();
+        }
+      } finally {
+        ctx = prevCtx;
+      }
+    } catch {
+      // If painting fails, fall back to the CSS approximation.
+      const span = document.createElement('span');
+      span.className = 'sample-greenpill';
       span.textContent = tr('متن شما');
       cv.replaceWith(span);
     }
