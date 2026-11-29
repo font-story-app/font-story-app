@@ -65,6 +65,7 @@ const STYLES = [
   { id: 'brushstroke', label: 'براش' },
   { id: 'bluebrush', label: 'براش آبی' },
   { id: 'redbrush', label: 'براش قرمز' },
+  { id: 'purplezigzag', label: 'براش بنفش زیگزاگ' },
   { id: 'neon', label: 'نئون' },
   { id: 'glassoutline', label: 'شیشه دورخط' },
   { id: 'layeredgold', label: 'طلایی چندلایه' },
@@ -615,6 +616,22 @@ const STYLE_CONTROLS = {
     { key: 'redBrushPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 140, unit: '٪', editable: true },
     { key: 'redBrushPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 140, unit: '٪', editable: true },
     { key: 'redBrushShadowO', label: 'شدت سایه', type: 'range', min: 0, max: 100, step: 1, def: 52, unit: '٪' },
+    { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
+    { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
+  ],
+  // Purple zigzag brush (Reza, 2026-11-29 — his
+  // createPurpleZigzagBrushBanner code): three chalk/dry-brush
+  // strokes forming a zigzag — top horizontal, middle diagonal
+  // down-left, bottom up-right with a tapered end — plus chalk
+  // grain. Same knobs as the other brush bands; pads 60/60 (his
+  // wrapper padding is symmetric, top/bottom 36-60).
+  purplezigzag: [
+    { key: 'purpleZigzagC', label: 'رنگ براش', type: 'color', def: '#6b32b8' },
+    { key: 'purpleZigzagPadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 150, step: 1, def: 60, unit: '٪', editable: true },
+    { key: 'purpleZigzagPadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 150, step: 1, def: 60, unit: '٪', editable: true },
+    { key: 'purpleZigzagPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 140, unit: '٪', editable: true },
+    { key: 'purpleZigzagPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 140, unit: '٪', editable: true },
+    { key: 'purpleZigzagShadowO', label: 'شدت سایه', type: 'range', min: 0, max: 100, step: 1, def: 52, unit: '٪' },
     { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
     { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
   ],
@@ -3039,6 +3056,31 @@ const STYLE_PAINT = {
     // 0 0.03em 0.05em rgba(0,0,0,min(1,shadowOpacity+0.15)).
     // Two drawWords passes, each wrapped in save/restore.
     const o = (sp('redBrushShadowO') ?? 52) / 100;
+    const fill = state.colorTouched ? state.color : '#FFFFFF';
+    ctx.save();
+    ctx.shadowColor = `rgba(0, 0, 0, ${o})`;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = fs * 0.08;
+    ctx.shadowBlur = fs * 0.14;
+    ctx.fillStyle = fill;
+    drawWords(line, cx, y);
+    ctx.restore();
+    ctx.save();
+    ctx.shadowColor = `rgba(0, 0, 0, ${Math.min(1, o + 0.15)})`;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = fs * 0.03;
+    ctx.shadowBlur = fs * 0.05;
+    ctx.fillStyle = fill;
+    drawWords(line, cx, y);
+    ctx.restore();
+  },
+  purplezigzag: (line, cx, y, visLw, fs) => {
+    // Same two-layer black text-shadow as bluebrush/redbrush (his
+    // createPurpleZigzagBrushBanner textShadow is identical):
+    // 0 0.08em 0.14em rgba(0,0,0,shadowOpacity) and
+    // 0 0.03em 0.05em rgba(0,0,0,min(1,shadowOpacity+0.15)).
+    // Two drawWords passes, each wrapped in save/restore.
+    const o = (sp('purpleZigzagShadowO') ?? 52) / 100;
     const fill = state.colorTouched ? state.color : '#FFFFFF';
     ctx.save();
     ctx.shadowColor = `rgba(0, 0, 0, ${o})`;
@@ -8317,6 +8359,132 @@ function getRedBrushTexture(brushColor) {
   return tex;
 }
 
+// Purple zigzag brush (Reza 2026-11-29 — his
+// createPurpleZigzagBrushBanner code): a 960x360 canvas with three
+// chalk/dry-brush strokes forming a zigzag — top horizontal
+// (92,118)-(868,126), middle diagonal down-left (848,142)-(138,224),
+// bottom up-right with a tapered end (126,244)-(898,200) — drawn by
+// his drawChalkStroke helper (bristles across the stroke width,
+// broken segments at the edges, speckles along each stroke), plus
+// 190 destination-out chalk-grain ellipses. Same offscreen pattern
+// as bluebrush/redbrush: painted once per colour onto a 960x360
+// canvas and drawImage'd stretched to the band box; the seeded PRNG
+// (seed 48271) keeps the texture identical on every redraw.
+const PURPLE_ZIGZAG_TEX_W = 960;
+const PURPLE_ZIGZAG_TEX_H = 360;
+const purpleZigzagTexCache = new Map();
+function getPurpleZigzagTexture(brushColor) {
+  const key = brushColor;
+  let tex = purpleZigzagTexCache.get(key);
+  if (tex) return tex;
+  tex = document.createElement('canvas');
+  tex.width = PURPLE_ZIGZAG_TEX_W;
+  tex.height = PURPLE_ZIGZAG_TEX_H;
+  const tctx = tex.getContext('2d');
+  const W = PURPLE_ZIGZAG_TEX_W, H = PURPLE_ZIGZAG_TEX_H;
+  let seed = 48271;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  tctx.fillStyle = brushColor;
+  tctx.strokeStyle = brushColor;
+  tctx.lineCap = 'round';
+  tctx.lineJoin = 'round';
+  // His drawChalkStroke helper, verbatim: one dry/chalk brush stroke
+  // between two points, bristles across the width, broken segments
+  // at the edges, speckles along the stroke.
+  function drawChalkStroke(x1, y1, x2, y2, thickness, bristleCount, endTaper = 0) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    const ux = dx / len;
+    const uy = dy / len;
+    const nx = -uy;
+    const ny = ux;
+    for (let i = 0; i < bristleCount; i++) {
+      const v = (i / (bristleCount - 1)) * 2 - 1;
+      const edgeFactor = Math.abs(v);
+      const offset = v * (thickness * 0.5) + (rand() - 0.5) * 4;
+      const startPad = (rand() - 0.5) * 58 + edgeFactor * 26;
+      const endPad = (rand() - 0.5) * 62 + edgeFactor * 28;
+      const s0 = Math.max(-25, startPad);
+      const s1 = Math.min(len + 25, len - endPad);
+      if (s1 <= s0) continue;
+      let cur = s0;
+      while (cur < s1) {
+        const progress = Math.max(0, Math.min(1, cur / len));
+        const localScale = 1 - endTaper * progress;
+        const segLen = edgeFactor > 0.65
+          ? 8 + rand() * 34
+          : 32 + rand() * 115;
+        const next = Math.min(s1, cur + segLen);
+        const offCur = offset * localScale;
+        const offNext = offset * (1 - endTaper * Math.max(0, Math.min(1, next / len)));
+        const jitter1 = (rand() - 0.5) * 2.2;
+        const jitter2 = (rand() - 0.5) * 2.2;
+        tctx.globalAlpha = edgeFactor > 0.72
+          ? 0.28 + rand() * 0.45
+          : 0.68 + rand() * 0.32;
+        tctx.lineWidth = (edgeFactor > 0.7 ? 1.4 + rand() * 2.8 : 2.6 + rand() * 4.8) * Math.max(0.55, localScale);
+        tctx.beginPath();
+        tctx.moveTo(x1 + ux * cur + nx * (offCur + jitter1), y1 + uy * cur + ny * (offCur + jitter1));
+        tctx.lineTo(x1 + ux * next + nx * (offNext + jitter2), y1 + uy * next + ny * (offNext + jitter2));
+        tctx.stroke();
+        const gap = edgeFactor > 0.65 ? 3 + rand() * 18 : (rand() > 0.78 ? 2 + rand() * 9 : 0);
+        cur = next + gap;
+      }
+    }
+    const speckCount = Math.floor(bristleCount * 1.4);
+    for (let i = 0; i < speckCount; i++) {
+      const s = rand() * len;
+      const progress = s / len;
+      const localScale = 1 - endTaper * progress;
+      const v = (rand() * 2 - 1) * (thickness * 0.58) * localScale;
+      const px = x1 + ux * s + nx * v;
+      const py = y1 + uy * s + ny * v;
+      const rw = 2 + rand() * 7;
+      const rh = 1.2 + rand() * 3.2;
+      tctx.globalAlpha = 0.22 + rand() * 0.48;
+      tctx.beginPath();
+      tctx.ellipse(px, py, rw / 2, rh / 2, Math.atan2(dy, dx), 0, Math.PI * 2);
+      tctx.fill();
+    }
+  }
+  // 1) Top stroke: horizontal, very slight slope down to the right.
+  drawChalkStroke(92, 118, 868, 126, 78, 82, 0.04);
+  // 2) Middle diagonal: top-right down to bottom-left (behind the text).
+  drawChalkStroke(848, 142, 138, 224, 92, 92, 0.06);
+  // 3) Bottom stroke: bottom-left up to the right, tapering at the end.
+  drawChalkStroke(126, 244, 898, 200, 66, 76, 0.34);
+  // 4) Chalk grain: fine destination-out holes, denser in the top
+  // band and the bottom third (like his reference texture).
+  tctx.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 190; i++) {
+    const rx = 85 + rand() * 795;
+    const band = rand();
+    let ry;
+    if (band < 0.42) {
+      ry = 76 + rand() * 36;
+    } else if (band < 0.82) {
+      ry = 200 + rand() * 68;
+    } else {
+      ry = 122 + rand() * 72;
+    }
+    const rw = 3 + rand() * 16;
+    const rh = 1.2 + rand() * 3.6;
+    tctx.globalAlpha = 0.35 + rand() * 0.52;
+    tctx.beginPath();
+    tctx.ellipse(rx, ry, rw / 2, rh / 2, (rand() - 0.5) * 0.18, 0, Math.PI * 2);
+    tctx.fill();
+  }
+  tctx.globalCompositeOperation = 'source-over';
+  tctx.globalAlpha = 1;
+  purpleZigzagTexCache.set(key, tex);
+  return tex;
+}
+
+
 
 // Realistic pushpin (Reza 2026-11-23 — his createRealisticPushpin /
 // createPinnedNoteCard code): the pin is his exact SVG, rendered as an
@@ -8581,6 +8749,26 @@ function paintRedBrush(l, fs) {
   // CSS-stretched canvas stretches with the wrapper (the -2.8°
   // slant is baked into the texture itself).
   const tex = getRedBrushTexture(sp('redBrushC'));
+  ctx.drawImage(tex, l.x, l.y, l.w, l.h);
+}
+function purpleZigzagLayout(fs, maxLw, blockH, lineHeight, h, cx) {
+  const padLeft = Math.max(0, (sp('purpleZigzagPadLeft') ?? 140) / 100) * fs;
+  const padRight = Math.max(0, (sp('purpleZigzagPadRight') ?? 140) / 100) * fs;
+  const padX = (padLeft + padRight) / 2;
+  const padTop = Math.max(0, (sp('purpleZigzagPadTop') ?? 60) / 100) * fs;
+  const padBottom = Math.max(0, (sp('purpleZigzagPadBottom') ?? 60) / 100) * fs;
+  const w = Math.min(Math.max(maxLw + padLeft + padRight, 760), 1026);
+  const hh = blockH + padTop + padBottom;
+  const blockShift = (padLeft - padRight) / 2;
+  return {
+    x: cx - w / 2, y: h / 2 - blockH / 2 - padTop, w, h: hh,
+    padX, padLeft, padRight, padTop, padBottom, blockShift,
+  };
+}
+function paintPurpleZigzag(l, fs) {
+  // His 960x360 texture, stretched to the band box — the way his
+  // CSS-stretched canvas stretches with the wrapper.
+  const tex = getPurpleZigzagTexture(sp('purpleZigzagC'));
   ctx.drawImage(tex, l.x, l.y, l.w, l.h);
 }
 
@@ -8995,6 +9183,7 @@ function draw() {
   const brushL = state.style === 'brushstroke' ? brushLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const blueBrushL = state.style === 'bluebrush' ? blueBrushLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const redBrushL = state.style === 'redbrush' ? redBrushLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
+  const purpleZigzagL = state.style === 'purplezigzag' ? purpleZigzagLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   // The quotes frame is a fixed card (see quoteRefLayout): sized from
   // the reference text width and the taller of the reference / current
   // block height, so the sliders never move it — only the text inside
@@ -9005,7 +9194,7 @@ function draw() {
     const L = quoteFrameLayout(QUOTE_REF_FS, quoteRef.refMaxLw, Math.max(quoteRef.refBlockH, blockH));
     return { L, w: L.bw, h: L.bh, padX: L.framePadX, blockShift: 0, y: h / 2 - L.bh / 2, x: cx - L.bw / 2 };
   })() : null;
-  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || quotesL;
+  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || quotesL;
   // Box styles (squarebox/lightbox/gradline) have no frame layout:
   // their side pads are read here so the text centres in the box's
   // inner width, and the box paint below reuses them.
@@ -9018,7 +9207,7 @@ function draw() {
   // itself stays centred). alignW is maxLw for every other style, so
   // the three call sites below (line anchor, caret, editor) are
   // unchanged for them.
-  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || quotesL;
+  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || quotesL;
   const alignW = bubbleL ? bubbleL.w - (bubbleL.padLeft ?? bubbleL.padX) - (bubbleL.padRight ?? bubbleL.padX) : maxLw;
   lastBlock = {
     cx, cy: frameL ? frameL.y + frameL.h / 2 : h / 2,
@@ -9280,6 +9469,7 @@ function draw() {
   if (brushL) paintBrush(brushL, textFs);
   if (blueBrushL) paintBlueBrush(blueBrushL, textFs);
   if (redBrushL) paintRedBrush(redBrushL, textFs);
+  if (purpleZigzagL) paintPurpleZigzag(purpleZigzagL, textFs);
 
   // Re-assert the text font state before painting the lines: the card
   // paints above may change ctx.font for their chrome (the glass
@@ -9444,7 +9634,7 @@ function syncEditorLayout(fontSize, lineHeight, blockH, maxLw, shift = 0) {
 function redraw() {
   // Wait for webfonts so the canvas uses the real font, not a fallback.
   if (document.fonts?.load) {
-    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
+    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
   }
   draw();
   paintStickerSamples();
@@ -9466,6 +9656,7 @@ function redraw() {
   paintWidePixelBubbleSamples();
   paintBlueBrushSamples();
   paintRedBrushSamples();
+  paintPurpleZigzagSamples();
   paintBrushSamples();
   paintQuotesSamples();
   paintPinSamples();
@@ -10030,6 +10221,7 @@ function buildStylePicker() {
       if (item.id === 'brushstroke') return '<canvas class="sample-canvas sample-canvas-brushstroke" width="190" height="120"></canvas>';
       if (item.id === 'bluebrush') return '<canvas class="sample-canvas sample-canvas-bluebrush" width="190" height="120"></canvas>';
       if (item.id === 'redbrush') return '<canvas class="sample-canvas sample-canvas-redbrush" width="190" height="120"></canvas>';
+      if (item.id === 'purplezigzag') return '<canvas class="sample-canvas sample-canvas-purplezigzag" width="190" height="120"></canvas>';
       if (item.id === 'pin') return '<canvas class="sample-canvas sample-canvas-pin" width="190" height="120"></canvas>';
       if (item.id === 'music') return '<canvas class="sample-canvas sample-canvas-music" width="190" height="120"></canvas>';
       if (item.id === 'frame') return '<canvas class="sample-canvas sample-canvas-frame" width="190" height="120"></canvas>';
@@ -13944,6 +14136,69 @@ function paintRedBrushSamples() {
       // If painting fails, fall back to the CSS approximation.
       const span = document.createElement('span');
       span.className = 'sample-redbrush';
+      span.textContent = tr('متن شما');
+      cv.replaceWith(span);
+    }
+  }
+}
+function paintPurpleZigzagSamples() {
+  for (const cv of document.querySelectorAll('#stylePicker canvas.sample-canvas-purplezigzag')) {
+    try {
+      const sctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      sctx.clearRect(0, 0, W, H);
+      const prevCtx = ctx;
+      ctx = sctx;
+      try {
+        ctx.textBaseline = 'middle';
+        // The sample text, laid out exactly like draw() does it: the
+        // band scales with the rail, like the body text.
+        const textFs = state.size;
+        ctx.font = `${state.weight} ${textFs}px ${fontFamily()}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${state.letterSpacing}px`;
+        const lineRanges = wrapLineRanges(tr('متن شما'), 1080 - 160);
+        const lines = lineRanges.map((r) => r.text);
+        const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
+        const blockH = lines.length * lineHeight;
+        const maxLw = Math.max(0, ...lines.map((l) => lineWidth(l)));
+        const gaps = lineRanges.map((lr, li) => justifyGap(lines[li], lineWidth(lines[li]), maxLw));
+        const purpleZigzagL = purpleZigzagLayout(textFs, maxLw, blockH, lineHeight, 1080, 540);
+        const blockCx = 540 + purpleZigzagL.blockShift;
+        // The sample's text aligns inside the band too (same alignW
+        // rule as draw()).
+        const alignW = purpleZigzagL.w - purpleZigzagL.padLeft - purpleZigzagL.padRight;
+        // Fit the whole band INTO the sample canvas, centred, keeping
+        // the aspect — a uniform scale, so nothing is squashed. The
+        // band has no offset shadow copy, so the fit counts only the
+        // band itself.
+        const s = Math.min(W / purpleZigzagL.w, H / purpleZigzagL.h);
+        const cardCx = purpleZigzagL.x + purpleZigzagL.w / 2, cardCy = purpleZigzagL.y + purpleZigzagL.h / 2;
+        ctx.save();
+        try {
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(s, s);
+          ctx.translate(-cardCx, -cardCy);
+          paintPurpleZigzag(purpleZigzagL, textFs);
+          let y = 1080 / 2 - blockH / 2 + lineHeight / 2;
+          for (let li = 0; li < lines.length; li++) {
+            const line = lines[li];
+            const lw = lineWidth(line);
+            const lcx = alignCx(lw, alignW, line, gaps[li], blockCx);
+            const visLw = lw + gaps[li] * Math.max(0, line.split(' ').filter((w) => w !== '').length - 1);
+            lineJustifyGap = gaps[li];
+            STYLE_PAINT.purplezigzag(line, lcx, y, visLw, textFs);
+            y += lineHeight;
+          }
+        } finally {
+          ctx.restore();
+        }
+      } finally {
+        ctx = prevCtx;
+      }
+    } catch {
+      // If painting fails, fall back to the CSS approximation.
+      const span = document.createElement('span');
+      span.className = 'sample-purplezigzag';
       span.textContent = tr('متن شما');
       cv.replaceWith(span);
     }
