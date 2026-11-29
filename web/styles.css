@@ -619,6 +619,9 @@ body.editing .sheet, body.editing .tabbar { display: none; }
 .pick-card .sample canvas.sample-canvas-tornpaper {
   height: 60px;
 }
+.pick-card .sample canvas.sample-canvas-askcard {
+  height: 60px;
+}
 .pick-card .name { display: block; font-size: 12px; margin-top: 4px; color: rgba(255,255,255,0.85); }
 /* Font filter pills next to the «فونت» heading */
 .font-filters { display: flex; gap: 6px; }
@@ -808,6 +811,7 @@ body.editing .sheet, body.editing .tabbar { display: none; }
 .sample-glossypill { background: #ffd014; color: #262626; border-radius: 4px; padding: 0 10px; }
 .sample-doodle { background: #f7d44c; color: #222222; border-radius: 4px; padding: 0 10px; }
 .sample-tornpaper { background: #ffffff; color: #181818; border: 1px solid #dddddd; border-radius: 4px; padding: 0 10px; }
+.sample-askcard { background: #f3f3f4; color: #1b1b1b; border-radius: 4px; padding: 0 10px; }
 /* Dry-brush preview fallback (used only if the canvas paint fails). */
 .sample-brushstroke { background: #241e5a; color: #fff; border-radius: 4px; padding: 0 10px; }
 

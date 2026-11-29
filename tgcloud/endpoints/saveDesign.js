@@ -17,7 +17,7 @@ const ALLOWED_STYLES = [
   'sticker', 'tweet', 'note', 'message', 'halo', 'msgbubble', 'dropbubble', 'comicbubble', 'comicbubble2', 'ovalbubble', 'curvedoval', 'angularbubble', 'pixelbubble', 'handbubble', 'asypixelbubble', 'widepixelbubble', 'bluebrush', 'redbrush', 'purplezigzag', 'greenbrush', 'redgrunge', 'olivesplatter', 'tealmarker', 'slatescallop', 'brushstroke', 'pin', 'music', 'frame', 'bell', 'hearts', 'doubleFrame', 'msgnotif', 'stitched', 'sewingpin', 'spiral', 'windowcard', 'splitwindow', 'macwindow', 'heart', 'glassnotif', 'typed', 'corner', 'slantquote', 'brushquote', 'doubleline', 'yellowbars', 'metallic', 'gradbars', 'sideline', 'floatshadow', 'glowframe', 'cornerglow', 'vibrantshadow', 'glossyglass', 'gradientshadow', 'fading', 'shinygold', 'liftedshadow', 'centerdrop', 'sheenribbon', 'emeraldgradient', 'sharphighlight', 'glassoutline', 'layeredgold', 'metallicgold', 'neonglow',
   // StoryFont styles (Reza, 2026-11-22).
   'gradline',
-  'squarebox', 'lightbox', 'shadowline', 'sketchframe', 'glossypill', 'doodle', 'tornpaper',
+  'squarebox', 'lightbox', 'shadowline', 'sketchframe', 'glossypill', 'doodle', 'tornpaper', 'askcard',
 ];
 const ALLOWED_ASPECTS = ['9:16', '1:1'];
 const ALLOWED_ALIGNS = ['center', 'right', 'left', 'justify'];
@@ -261,6 +261,18 @@ const STYLE_PARAMS = {
   tornPadLeft: { min: 0, max: 150 },
   tornPaperC: { color: true },
   tornShadowO: { min: 0, max: 100 },
+  askCardW: { min: 0, max: 900 },
+  askCardH: { min: 0, max: 800 },
+  askHeader: { text: true, max: 40 },
+  askHeaderC: { color: true },
+  askGradL: { color: true },
+  askGradR: { color: true },
+  askCardC: { color: true },
+  askInnerC: { color: true },
+  askPadTop: { min: 0, max: 150 },
+  askPadBottom: { min: 0, max: 150 },
+  askPadRight: { min: 0, max: 150 },
+  askPadLeft: { min: 0, max: 150 },
   // Bubble font-size knobs (Reza, 2026-11-25): each bubble style's
   // «اندازه فونت متن» % in its sheet.
   msgbubbleTextSize: { min: 50, max: 150 },

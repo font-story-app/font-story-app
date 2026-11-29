@@ -141,6 +141,7 @@ const STYLES = [
   { id: 'glossypill', label: 'کپسول براق سه‌بعدی' },
   { id: 'doodle', label: 'نشان دودل' },
   { id: 'tornpaper', label: 'نوار کاغذ پاره' },
+  { id: 'askcard', label: 'کارت سؤال' },
 ];
 
 const COLORS = ['#FFFFFF', '#1F2421', '#E6483F', '#F4D93E', '#3FA98A', '#2E7DD1',
@@ -807,6 +808,30 @@ const STYLE_CONTROLS = {
     { key: 'tornPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 125, unit: '٪', editable: true },
     { key: 'tornPaperC', label: 'رنگ کاغذ', type: 'color', def: '#ffffff' },
     { key: 'tornShadowO', label: 'شدت سایه', type: 'range', min: 0, max: 100, step: 1, def: 22, unit: '٪' },
+    { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
+    { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
+  ],
+  // Ask question card (Reza, 2026-11-29 — his createAskQuestionCard
+  // code): a white card with a coral-to-peach gradient header
+  // («یه سؤال بپرس») and a light-grey inner box holding the main
+  // text. His sizes are vw-driven at a 720px viewport (body font
+  // 54.72px); the pads and the header font are % of the app's text
+  // size so his proportions survive the size rail. The header text
+  // is a knob (askHeader, like musicSubtitle); the body text is
+  // the app's text. No text shadow anywhere in his code.
+  askcard: [
+    { key: 'askCardW', label: 'عرض کادر', type: 'range', min: 0, max: 900, step: 1, def: 0, unit: 'px' },
+    { key: 'askCardH', label: 'ارتفاع کادر', type: 'range', min: 0, max: 800, step: 1, def: 0, unit: 'px' },
+    { key: 'askHeader', label: 'متن سربرگ', type: 'text', def: 'یه سؤال بپرس', max: 40 },
+    { key: 'askHeaderC', label: 'رنگ سربرگ', type: 'color', def: '#ffffff' },
+    { key: 'askGradL', label: 'رنگ شروع', type: 'color', def: '#ff6c6e' },
+    { key: 'askGradR', label: 'رنگ پایان', type: 'color', def: '#ffc977' },
+    { key: 'askCardC', label: 'رنگ کارت', type: 'color', def: '#ffffff' },
+    { key: 'askInnerC', label: 'رنگ باکس داخلی', type: 'color', def: '#f3f3f4' },
+    { key: 'askPadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 150, step: 1, def: 66, unit: '٪', editable: true },
+    { key: 'askPadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 150, step: 1, def: 48, unit: '٪', editable: true },
+    { key: 'askPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 58, unit: '٪', editable: true },
+    { key: 'askPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 58, unit: '٪', editable: true },
     { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
     { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
   ],
@@ -3427,6 +3452,14 @@ const STYLE_PAINT = {
     // on the paper itself). The colour tab wins once picked,
     // else his #181818.
     ctx.fillStyle = state.colorTouched ? state.color : '#181818';
+    drawWords(line, cx, y);
+  },
+  askcard: (line, cx, y, visLw, fs) => {
+    // No text shadow in his createAskQuestionCard code — plain
+    // sharp dark text in the grey inner box (the header text is
+    // painted by paintAskCard, not here). The colour tab wins
+    // once picked, else his #1b1b1b.
+    ctx.fillStyle = state.colorTouched ? state.color : '#1b1b1b';
     drawWords(line, cx, y);
   },
   brushstroke: (line, cx, y) => {
@@ -10323,6 +10356,115 @@ function paintTornPaper(l, fs) {
   ctx.restore();
 }
 
+// Ask question card (Reza 2026-11-29 — his createAskQuestionCard
+// code). The wrap cap (the angularWrapWidth pattern): the text
+// wraps at the max box width (1026) minus the horizontal inset
+// from the card edge to the text (body pad + inner-box pad).
+function askWrapWidth() {
+  const fs = state.size;
+  const mB = Math.max(0, sp('askPadBottom') ?? 48) / 100 * fs;
+  const mL = Math.max(0, sp('askPadLeft') ?? 58) / 100 * fs;
+  const mR = Math.max(0, sp('askPadRight') ?? 58) / 100 * fs;
+  return Math.max(40, 1026 - (mB + mL) - (mB + mR));
+}
+function askLayout(fs, maxLw, blockH, lineHeight, h, cx) {
+  const mT = Math.max(0, sp('askPadTop') ?? 66) / 100 * fs;
+  const mB = Math.max(0, sp('askPadBottom') ?? 48) / 100 * fs;
+  const mL = Math.max(0, sp('askPadLeft') ?? 58) / 100 * fs;
+  const mR = Math.max(0, sp('askPadRight') ?? 58) / 100 * fs;
+  // His inner-box vertical padding (44px at his 54.72px font) is
+  // a fixed 80% of the text size, not a knob (the windowcard
+  // precedent: internal chrome pads stay fixed).
+  const innerPadY = 0.80 * fs;
+  // His header font 33.12px vs his body font 54.72px = 60.5% of
+  // the text size; header lineHeight 1.35 is his code, not the
+  // app's lineHeight slider — the header is chrome.
+  const headerFs = fs * 0.605;
+  const headerText = sp('askHeader') ?? 'یه سؤال بپرس';
+  const w = Math.min(Math.max(maxLw + (mB + mL) + (mB + mR), 560, sp('askCardW')), 1026);
+  // The header text wraps at the card width minus its side pads.
+  // (Measured with the header font, then restored — the layout
+  // never leaks a font into draw(); draw() re-asserts the text
+  // font before the line loop anyway.)
+  let headerLines;
+  ctx.save();
+  try {
+    ctx.font = `700 ${headerFs}px 'Vazir'`;
+    headerLines = wrapLineRanges(headerText, w - mL - mR).map((r) => r.text);
+  } finally {
+    ctx.restore();
+  }
+  const headerH = 2 * mT + headerLines.length * headerFs * 1.35;
+  const innerBoxBase = Math.max(blockH + 2 * innerPadY, 152);
+  // Extra CardH stretches the INNER BOX (the header stays put);
+  // the floor slack and the CardH extra both split evenly above
+  // and below the text inside the inner box, so the text stays
+  // centred in it.
+  const extraH = Math.max(0, (sp('askCardH') ?? 0) - (headerH + 2 * mB + innerBoxBase));
+  const innerBoxH = innerBoxBase + extraH;
+  const slack = innerBoxH - (blockH + 2 * innerPadY);
+  const effPadTop = headerH + mB + innerPadY + slack / 2;
+  const effPadBottom = mB + innerPadY + slack / 2;
+  const blockShift = ((mB + mL) - (mB + mR)) / 2;
+  return {
+    x: cx - w / 2, y: h / 2 - blockH / 2 - effPadTop, w, h: effPadTop + blockH + effPadBottom,
+    padX: ((mB + mL) + (mB + mR)) / 2, padLeft: mB + mL, padRight: mB + mR, padTop: effPadTop, padBottom: effPadBottom, blockShift,
+    headerH, headerFs, headerLines, headerPadY: mT, bodyPad: mB, innerBoxH, innerPadY,
+  };
+}
+function paintAskCard(l, fs) {
+  const cardC = sp('askCardC') ?? '#ffffff';
+  const innerC = sp('askInnerC') ?? '#f3f3f4';
+  const gradL = sp('askGradL') ?? '#ff6c6e';
+  const gradR = sp('askGradR') ?? '#ffc977';
+  const headerC = sp('askHeaderC') ?? '#ffffff';
+  // His card radius (38px) and inner-box radius (24px) are fixed
+  // px in his code (vw-clamped, max values) — they do not scale
+  // with the text size.
+  const r = 38;
+  // Shadow pass: the whole card casts his 0 14px 32px
+  // rgba(0,0,0,0.14) shadow.
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.14)';
+  ctx.shadowOffsetY = 14;
+  ctx.shadowBlur = 32;
+  ctx.fillStyle = cardC;
+  roundRect(l.x, l.y, l.w, l.h, r);
+  ctx.fill();
+  ctx.restore();
+  // Body + header + inner box, clipped to the card (his
+  // overflow: hidden — the header's top corners follow the card
+  // radius).
+  ctx.save();
+  roundRect(l.x, l.y, l.w, l.h, r);
+  ctx.clip();
+  ctx.fillStyle = cardC;
+  ctx.fillRect(l.x, l.y, l.w, l.h);
+  // His linear-gradient(90deg, left 0%, right 100%) is physical
+  // (left to right), not mirrored by the RTL layout.
+  const g = ctx.createLinearGradient(l.x, 0, l.x + l.w, 0);
+  g.addColorStop(0, gradL);
+  g.addColorStop(1, gradR);
+  ctx.fillStyle = g;
+  ctx.fillRect(l.x, l.y, l.w, l.headerH);
+  roundRect(l.x + l.bodyPad, l.y + l.headerH + l.bodyPad, l.w - 2 * l.bodyPad, l.innerBoxH, 24);
+  ctx.fillStyle = innerC;
+  ctx.fill();
+  ctx.restore();
+  // Header text (chrome text — wrapped in save/restore so its
+  // font never leaks into the main text; the slider-bug lesson).
+  ctx.save();
+  ctx.font = `700 ${l.headerFs}px 'Vazir'`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = headerC;
+  const lineH = l.headerFs * 1.35;
+  for (let i = 0; i < l.headerLines.length; i++) {
+    ctx.fillText(l.headerLines[i], l.x + l.w / 2, l.y + l.headerPadY + lineH / 2 + i * lineH);
+  }
+  ctx.restore();
+}
+
 // The quotes frame layout (Reza 2026-11-23 — his createQuoteFrameStyle
 // code): a teal rounded frame drawn as TWO stroked paths (not a closed
 // rect) with a gap in the top edge and a gap in the bottom edge, a pair
@@ -10509,7 +10651,7 @@ function draw() {
   // Angular bubble: the text wraps inside the white body (see
   // angularWrapWidth) — the body is only 0.6258 of the box, so a
   // line wrapped at the canvas width would outgrow it.
-  const wrapWidth = quoteRef ? quoteRef.refMaxLw : state.style === 'angularbubble' ? angularWrapWidth() : state.style === 'handbubble' ? handWrapWidth() : state.style === 'sketchframe' ? sketchWrapWidth() : state.style === 'glossypill' ? glossyWrapWidth() : state.style === 'doodle' ? doodleWrapWidth() : state.style === 'tornpaper' ? tornWrapWidth() : maxWidth;
+  const wrapWidth = quoteRef ? quoteRef.refMaxLw : state.style === 'angularbubble' ? angularWrapWidth() : state.style === 'handbubble' ? handWrapWidth() : state.style === 'sketchframe' ? sketchWrapWidth() : state.style === 'glossypill' ? glossyWrapWidth() : state.style === 'doodle' ? doodleWrapWidth() : state.style === 'tornpaper' ? tornWrapWidth() : state.style === 'askcard' ? askWrapWidth() : maxWidth;
   const lineRanges = wrapLineRanges(state.text || '…', wrapWidth);
   const lines = lineRanges.map((r) => r.text);
   const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
@@ -10744,6 +10886,7 @@ function draw() {
   const glossypillL = state.style === 'glossypill' ? glossyPillLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const doodleL = state.style === 'doodle' ? doodleLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const tornpaperL = state.style === 'tornpaper' ? tornPaperLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
+  const askcardL = state.style === 'askcard' ? askLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   // The quotes frame is a fixed card (see quoteRefLayout): sized from
   // the reference text width and the taller of the reference / current
   // block height, so the sliders never move it — only the text inside
@@ -10754,7 +10897,7 @@ function draw() {
     const L = quoteFrameLayout(QUOTE_REF_FS, quoteRef.refMaxLw, Math.max(quoteRef.refBlockH, blockH));
     return { L, w: L.bw, h: L.bh, padX: L.framePadX, blockShift: 0, y: h / 2 - L.bh / 2, x: cx - L.bw / 2 };
   })() : null;
-  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || doodleL || tornpaperL || quotesL;
+  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || doodleL || tornpaperL || askcardL || quotesL;
   // Box styles (squarebox/lightbox/gradline) have no frame layout:
   // their side pads are read here so the text centres in the box's
   // inner width, and the box paint below reuses them.
@@ -10767,7 +10910,7 @@ function draw() {
   // itself stays centred). alignW is maxLw for every other style, so
   // the three call sites below (line anchor, caret, editor) are
   // unchanged for them.
-  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || doodleL || tornpaperL || quotesL;
+  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || doodleL || tornpaperL || askcardL || quotesL;
   const alignW = bubbleL ? bubbleL.w - (bubbleL.padLeft ?? bubbleL.padX) - (bubbleL.padRight ?? bubbleL.padX) : maxLw;
   lastBlock = {
     cx, cy: frameL ? frameL.y + frameL.h / 2 : h / 2,
@@ -11039,6 +11182,7 @@ function draw() {
   if (glossypillL) paintGlossyPill(glossypillL, textFs);
   if (doodleL) paintDoodle(doodleL, textFs);
   if (tornpaperL) paintTornPaper(tornpaperL, textFs);
+  if (askcardL) paintAskCard(askcardL, textFs);
 
   // Re-assert the text font state before painting the lines: the card
   // paints above may change ctx.font for their chrome (the glass
@@ -11203,7 +11347,7 @@ function syncEditorLayout(fontSize, lineHeight, blockH, maxLw, shift = 0) {
 function redraw() {
   // Wait for webfonts so the canvas uses the real font, not a fallback.
   if (document.fonts?.load) {
-    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintOliveSplatterSamples(); paintTealMarkerSamples(); paintSlateScallopSamples(); paintSketchFrameSamples(); paintGlossyPillSamples(); paintDoodleSamples(); paintTornPaperSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
+    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintOliveSplatterSamples(); paintTealMarkerSamples(); paintSlateScallopSamples(); paintSketchFrameSamples(); paintGlossyPillSamples(); paintDoodleSamples(); paintTornPaperSamples(); paintAskCardSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
   }
   draw();
   paintStickerSamples();
@@ -11235,6 +11379,7 @@ function redraw() {
   paintGlossyPillSamples();
   paintDoodleSamples();
   paintTornPaperSamples();
+  paintAskCardSamples();
   paintBrushSamples();
   paintQuotesSamples();
   paintPinSamples();
@@ -11809,6 +11954,7 @@ function buildStylePicker() {
       if (item.id === 'glossypill') return '<canvas class="sample-canvas sample-canvas-glossypill" width="190" height="120"></canvas>';
       if (item.id === 'doodle') return '<canvas class="sample-canvas sample-canvas-doodle" width="190" height="120"></canvas>';
       if (item.id === 'tornpaper') return '<canvas class="sample-canvas sample-canvas-tornpaper" width="190" height="120"></canvas>';
+      if (item.id === 'askcard') return '<canvas class="sample-canvas sample-canvas-askcard" width="190" height="120"></canvas>';
       if (item.id === 'pin') return '<canvas class="sample-canvas sample-canvas-pin" width="190" height="120"></canvas>';
       if (item.id === 'music') return '<canvas class="sample-canvas sample-canvas-music" width="190" height="120"></canvas>';
       if (item.id === 'frame') return '<canvas class="sample-canvas sample-canvas-frame" width="190" height="120"></canvas>';
@@ -16366,6 +16512,73 @@ function paintTornPaperSamples() {
       // If painting fails, fall back to the CSS approximation.
       const span = document.createElement('span');
       span.className = 'sample-tornpaper';
+      span.textContent = tr('متن شما');
+      cv.replaceWith(span);
+    }
+  }
+}
+
+function paintAskCardSamples() {
+  for (const cv of document.querySelectorAll('#stylePicker canvas.sample-canvas-askcard')) {
+    try {
+      const sctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      sctx.clearRect(0, 0, W, H);
+      const prevCtx = ctx;
+      ctx = sctx;
+      try {
+        ctx.textBaseline = 'middle';
+        // The sample text, laid out exactly like draw() does it: the
+        // card scales with the rail, like the body text. The text
+        // wraps at askWrapWidth() (the max box width minus the
+        // horizontal inset), not at the full maxWidth — otherwise
+        // it would poke past the inner box in the miniature. The
+        // header text is painted by paintAskCard itself.
+        const textFs = state.size;
+        ctx.font = `${state.weight} ${textFs}px ${fontFamily()}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${state.letterSpacing}px`;
+        const lineRanges = wrapLineRanges(tr('متن شما'), askWrapWidth());
+        const lines = lineRanges.map((r) => r.text);
+        const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
+        const blockH = lines.length * lineHeight;
+        const maxLw = Math.max(0, ...lines.map((l) => lineWidth(l)));
+        const gaps = lineRanges.map((lr, li) => justifyGap(lines[li], lineWidth(lines[li]), maxLw));
+        const askcardL = askLayout(textFs, maxLw, blockH, lineHeight, 1080, 540);
+        const blockCx = 540 + askcardL.blockShift;
+        // The sample's text aligns inside the inner box too (same
+        // alignW rule as draw()).
+        const alignW = askcardL.w - askcardL.padLeft - askcardL.padRight;
+        // Fit the whole card INTO the sample canvas, centred,
+        // keeping the aspect — a uniform scale, so nothing is
+        // squashed.
+        const s = Math.min(W / askcardL.w, H / askcardL.h);
+        const cardCx = askcardL.x + askcardL.w / 2, cardCy = askcardL.y + askcardL.h / 2;
+        ctx.save();
+        try {
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(s, s);
+          ctx.translate(-cardCx, -cardCy);
+          paintAskCard(askcardL, textFs);
+          let y = 1080 / 2 - blockH / 2 + lineHeight / 2;
+          for (let li = 0; li < lines.length; li++) {
+            const line = lines[li];
+            const lw = lineWidth(line);
+            const lcx = alignCx(lw, alignW, line, gaps[li], blockCx);
+            const visLw = lw + gaps[li] * Math.max(0, line.split(' ').filter((w) => w !== '').length - 1);
+            lineJustifyGap = gaps[li];
+            STYLE_PAINT.askcard(line, lcx, y, visLw, textFs);
+            y += lineHeight;
+          }
+        } finally {
+          ctx.restore();
+        }
+      } finally {
+        ctx = prevCtx;
+      }
+    } catch {
+      // If painting fails, fall back to the CSS approximation.
+      const span = document.createElement('span');
+      span.className = 'sample-askcard';
       span.textContent = tr('متن شما');
       cv.replaceWith(span);
     }
