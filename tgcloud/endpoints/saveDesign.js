@@ -17,7 +17,7 @@ const ALLOWED_STYLES = [
   'sticker', 'tweet', 'note', 'message', 'halo', 'msgbubble', 'dropbubble', 'comicbubble', 'comicbubble2', 'ovalbubble', 'curvedoval', 'angularbubble', 'pixelbubble', 'handbubble', 'asypixelbubble', 'widepixelbubble', 'bluebrush', 'redbrush', 'purplezigzag', 'greenbrush', 'redgrunge', 'olivesplatter', 'tealmarker', 'slatescallop', 'brushstroke', 'pin', 'music', 'frame', 'bell', 'hearts', 'doubleFrame', 'msgnotif', 'stitched', 'sewingpin', 'spiral', 'windowcard', 'splitwindow', 'macwindow', 'heart', 'glassnotif', 'typed', 'corner', 'slantquote', 'brushquote', 'doubleline', 'yellowbars', 'metallic', 'gradbars', 'sideline', 'floatshadow', 'glowframe', 'cornerglow', 'vibrantshadow', 'glossyglass', 'gradientshadow', 'fading', 'shinygold', 'liftedshadow', 'centerdrop', 'sheenribbon', 'emeraldgradient', 'sharphighlight', 'glassoutline', 'layeredgold', 'metallicgold', 'neonglow',
   // StoryFont styles (Reza, 2026-11-22).
   'gradline',
-  'squarebox', 'lightbox', 'shadowline',
+  'squarebox', 'lightbox', 'shadowline', 'sketchframe',
 ];
 const ALLOWED_ASPECTS = ['9:16', '1:1'];
 const ALLOWED_ALIGNS = ['center', 'right', 'left', 'justify'];
@@ -228,6 +228,15 @@ const STYLE_PARAMS = {
   slateScallopPadRight: { min: 0, max: 150 },
   slateScallopPadLeft: { min: 0, max: 150 },
   slateScallopShadowO: { min: 0, max: 100 },
+  sketchCardW: { min: 0, max: 900 },
+  sketchCardH: { min: 0, max: 800 },
+  sketchPadTop: { min: 0, max: 300 },
+  sketchPadBottom: { min: 0, max: 300 },
+  sketchPadRight: { min: 0, max: 300 },
+  sketchPadLeft: { min: 0, max: 300 },
+  sketchFillC: { color: true },
+  sketchHatchC: { color: true },
+  sketchBorderC: { color: true },
   // Bubble font-size knobs (Reza, 2026-11-25): each bubble style's
   // «اندازه فونت متن» % in its sheet.
   msgbubbleTextSize: { min: 50, max: 150 },

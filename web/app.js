@@ -137,6 +137,7 @@ const STYLES = [
   { id: 'sheenribbon', label: 'نوار درخشان' },
   { id: 'emeraldgradient', label: 'گرادیان زمردی' },
   { id: 'sharphighlight', label: 'هایلایت تیز' },
+  { id: 'sketchframe', label: 'قاب اسکچ' },
 ];
 
 const COLORS = ['#FFFFFF', '#1F2421', '#E6483F', '#F4D93E', '#3FA98A', '#2E7DD1',
@@ -724,6 +725,29 @@ const STYLE_CONTROLS = {
     { key: 'oliveSplatterPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 110, unit: '٪', editable: true },
     { key: 'oliveSplatterPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 110, unit: '٪', editable: true },
     { key: 'oliveSplatterShadowO', label: 'شدت سایه', type: 'range', min: 0, max: 100, step: 1, def: 52, unit: '٪' },
+    { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
+    { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
+  ],
+  // Sketch frame box (Reza, 2026-11-29 — his createSketchFrameBox
+  // code): a hand-drawn double-line frame around a light-grey fill
+  // with diagonal pencil hatching, drawn with Path2D under a
+  // translate/scale (his SVG preserveAspectRatio="none" stretch,
+  // viewBox 700x330). The text lives inside the INNER rect only
+  // (x 88..611, y 67..263 — 0.7471 wide, 0.5939 tall, centred), so
+  // the box is sized from the BODY (the angularbubble pattern):
+  // the pad knobs are margins INSIDE the inner rect, CardW/CardH
+  // def 0 (hug the text). No text shadow in his code — plain sharp
+  // dark text (#141414) on the hatched fill.
+  sketchframe: [
+    { key: 'sketchCardW', label: 'عرض کادر', type: 'range', min: 0, max: 900, step: 1, def: 0, unit: 'px' },
+    { key: 'sketchCardH', label: 'ارتفاع کادر', type: 'range', min: 0, max: 800, step: 1, def: 0, unit: 'px' },
+    { key: 'sketchPadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 300, step: 1, def: 30, unit: 'px' },
+    { key: 'sketchPadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 300, step: 1, def: 30, unit: 'px' },
+    { key: 'sketchPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 300, step: 1, def: 40, unit: 'px' },
+    { key: 'sketchPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 300, step: 1, def: 40, unit: 'px' },
+    { key: 'sketchFillC', label: 'رنگ زمینه', type: 'color', def: '#dedede' },
+    { key: 'sketchHatchC', label: 'رنگ هاشور', type: 'color', def: '#bcbcbc' },
+    { key: 'sketchBorderC', label: 'رنگ کادر', type: 'color', def: '#141414' },
     { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
     { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
   ],
@@ -3316,6 +3340,13 @@ const STYLE_PAINT = {
     ctx.fillStyle = fill;
     drawWords(line, cx, y);
     ctx.restore();
+  },
+  sketchframe: (line, cx, y, visLw, fs) => {
+    // No shadow in his createSketchFrameBox code — plain sharp
+    // dark text on the hatched fill. The colour tab wins once
+    // picked, else his #141414.
+    ctx.fillStyle = state.colorTouched ? state.color : '#141414';
+    drawWords(line, cx, y);
   },
   brushstroke: (line, cx, y) => {
     ctx.fillStyle = state.colorTouched ? state.color : '#FFFFFF';
@@ -9691,6 +9722,136 @@ function paintSlateScallop(l, fs) {
   const tex = getSlateScallopTexture(sp('slateScallopC'));
   ctx.drawImage(tex, l.x, l.y, l.w, l.h);
 }
+// Sketch frame box (Reza 2026-11-29 — his createSketchFrameBox
+// code): his inner-rect path, his 41 hatch lines and his 8
+// double-line frame strokes verbatim, drawn with Path2D under a
+// translate/scale — his SVG's preserveAspectRatio="none" stretch
+// (viewBox 700x330). The hatch is clipped to the inner rect
+// (his clipPath — here ctx.clip(), no random id needed) at his
+// 0.78 opacity; the frame strokes carry his widths and opacities.
+// No randomness, no cache.
+const SKETCH_INNER_RECT = 'M 88 70 L 611 67 L 609 262 L 88 263 Z';
+const SKETCH_HATCH_LINES = [
+  [124, 66, 86, 126, 3.6],
+  [152, 66, 92, 162, 4.0],
+  [176, 70, 96, 200, 3.4],
+  [136, 178, 88, 256, 3.8],
+  [192, 92, 108, 232, 3.2],
+  [164, 188, 118, 264, 4.2],
+  [218, 72, 146, 192, 3.4],
+  [204, 142, 134, 258, 3.2],
+  [248, 66, 192, 158, 3.8],
+  [268, 66, 172, 224, 3.6],
+  [244, 154, 178, 264, 3.4],
+  [292, 74, 218, 196, 3.8],
+  [264, 166, 204, 265, 4.0],
+  [324, 66, 242, 204, 3.4],
+  [296, 156, 232, 264, 3.8],
+  [342, 76, 268, 198, 4.0],
+  [328, 142, 254, 265, 3.6],
+  [374, 66, 304, 182, 3.4],
+  [364, 126, 282, 264, 4.2],
+  [398, 68, 336, 172, 3.6],
+  [388, 134, 310, 264, 3.4],
+  [424, 66, 356, 180, 3.8],
+  [414, 126, 332, 264, 3.8],
+  [446, 68, 384, 172, 3.4],
+  [442, 118, 358, 264, 4.0],
+  [476, 66, 412, 174, 4.0],
+  [472, 112, 382, 264, 3.4],
+  [502, 66, 442, 168, 3.6],
+  [496, 116, 412, 262, 3.8],
+  [528, 70, 466, 174, 3.4],
+  [524, 120, 438, 264, 3.6],
+  [554, 68, 492, 172, 4.0],
+  [548, 122, 464, 264, 3.4],
+  [582, 66, 514, 180, 3.8],
+  [578, 114, 490, 264, 3.6],
+  [606, 70, 538, 184, 3.4],
+  [602, 118, 516, 264, 4.0],
+  [614, 108, 542, 232, 3.8],
+  [612, 152, 546, 264, 4.2],
+  [614, 188, 568, 265, 3.6],
+  [614, 224, 590, 265, 3.4]
+];
+const SKETCH_FRAME_STROKES = [
+  { d: 'M 42 66 Q 350 61 658 64', w: 7.4, o: 0.98 },
+  { d: 'M 52 75 Q 350 72 648 80', w: 3.4, o: 0.88 },
+  { d: 'M 28 267 Q 350 264 670 262', w: 7.4, o: 0.98 },
+  { d: 'M 46 259 Q 350 257 654 261', w: 3.2, o: 0.86 },
+  { d: 'M 86 58 Q 84 165 86 296', w: 7.4, o: 0.98 },
+  { d: 'M 95 48 Q 92 165 98 282', w: 3.4, o: 0.88 },
+  { d: 'M 614 55 Q 616 165 610 298', w: 7.4, o: 0.98 },
+  { d: 'M 603 44 Q 605 165 607 284', w: 3.4, o: 0.88 }
+];
+// The wrap cap (the angularWrapWidth pattern): the text wraps at
+// the inner rect's width at the max box width (1026), minus the
+// body margins — so a long text never pokes past the inner rect.
+function sketchWrapWidth() {
+  const mL = Math.max(0, sp('sketchPadLeft') ?? 40);
+  const mR = Math.max(0, sp('sketchPadRight') ?? 40);
+  return Math.max(40, (523 / 700) * 1026 - mL - mR);
+}
+function sketchFrameLayout(fs, maxLw, blockH, lineHeight, h, cx) {
+  const mL = Math.max(0, sp('sketchPadLeft') ?? 40);
+  const mR = Math.max(0, sp('sketchPadRight') ?? 40);
+  const mT = Math.max(0, sp('sketchPadTop') ?? 30);
+  const mB = Math.max(0, sp('sketchPadBottom') ?? 30);
+  // The text lives inside the INNER rect only: x 88..611 (523/700
+  // = 0.7471 of the width) and y 67..263 (196/330 = 0.5939 of the
+  // height), centred at (349.5, 165). Sizing the BOX around the
+  // text would push the text past the inner rect's edges, so the
+  // box is sized from the BODY (the angularbubble pattern): the pad
+  // knobs are margins INSIDE the inner rect.
+  const w = Math.max((maxLw + mL + mR) / (523 / 700), sp('sketchCardW'));
+  const H = Math.max((blockH + mT + mB) / (196 / 330), sp('sketchCardH'));
+  const padLeft = Math.max((88 / 700) * w + mL, (349.5 / 700) * w - maxLw / 2);
+  const padRight = w - padLeft - maxLw;
+  const padTop = Math.max((67 / 330) * H + mT, 0.5 * H - blockH / 2);
+  const padBottom = H - padTop - blockH;
+  const blockShift = (padLeft - padRight) / 2;
+  return {
+    x: cx - w / 2, y: h / 2 - blockH / 2 - padTop, w, h: H,
+    padX: (padLeft + padRight) / 2, padLeft, padRight, padTop, padBottom, blockShift,
+  };
+}
+function paintSketchFrame(l, fs) {
+  // His SVG shapes, drawn with Path2D under a translate/scale —
+  // the viewBox is 700x330 and the frame stretches non-uniformly
+  // to the box, exactly like his preserveAspectRatio="none" SVG.
+  ctx.save();
+  ctx.translate(l.x, l.y);
+  ctx.scale(l.w / 700, l.h / 330);
+  // 1) Light-grey fill inside the inner rect.
+  ctx.fillStyle = sp('sketchFillC');
+  ctx.fill(new Path2D(SKETCH_INNER_RECT));
+  // 2) Diagonal pencil hatching, clipped to the inner rect, all at
+  // his 0.78 opacity (one globalAlpha — his per-line opacity is
+  // the same for all 41 lines).
+  ctx.save();
+  ctx.clip(new Path2D(SKETCH_INNER_RECT));
+  ctx.strokeStyle = sp('sketchHatchC');
+  ctx.lineCap = 'round';
+  ctx.globalAlpha = 0.78;
+  for (const [x1, y1, x2, y2, sw] of SKETCH_HATCH_LINES) {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.lineWidth = sw;
+    ctx.stroke();
+  }
+  ctx.restore();
+  // 3) Double-line hand-drawn frame: a thick stroke + a thin
+  // stroke per side, with his widths and opacities.
+  ctx.strokeStyle = sp('sketchBorderC');
+  ctx.lineCap = 'round';
+  for (const st of SKETCH_FRAME_STROKES) {
+    ctx.globalAlpha = st.o;
+    ctx.lineWidth = st.w;
+    ctx.stroke(new Path2D(st.d));
+  }
+  ctx.restore();
+}
 
 // The quotes frame layout (Reza 2026-11-23 — his createQuoteFrameStyle
 // code): a teal rounded frame drawn as TWO stroked paths (not a closed
@@ -9878,7 +10039,7 @@ function draw() {
   // Angular bubble: the text wraps inside the white body (see
   // angularWrapWidth) — the body is only 0.6258 of the box, so a
   // line wrapped at the canvas width would outgrow it.
-  const wrapWidth = quoteRef ? quoteRef.refMaxLw : state.style === 'angularbubble' ? angularWrapWidth() : state.style === 'handbubble' ? handWrapWidth() : maxWidth;
+  const wrapWidth = quoteRef ? quoteRef.refMaxLw : state.style === 'angularbubble' ? angularWrapWidth() : state.style === 'handbubble' ? handWrapWidth() : state.style === 'sketchframe' ? sketchWrapWidth() : maxWidth;
   const lineRanges = wrapLineRanges(state.text || '…', wrapWidth);
   const lines = lineRanges.map((r) => r.text);
   const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
@@ -10109,6 +10270,7 @@ function draw() {
   const oliveSplatterL = state.style === 'olivesplatter' ? oliveSplatterLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const tealMarkerL = state.style === 'tealmarker' ? tealMarkerLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const slateScallopL = state.style === 'slatescallop' ? slateScallopLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
+  const sketchframeL = state.style === 'sketchframe' ? sketchFrameLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   // The quotes frame is a fixed card (see quoteRefLayout): sized from
   // the reference text width and the taller of the reference / current
   // block height, so the sliders never move it — only the text inside
@@ -10119,7 +10281,7 @@ function draw() {
     const L = quoteFrameLayout(QUOTE_REF_FS, quoteRef.refMaxLw, Math.max(quoteRef.refBlockH, blockH));
     return { L, w: L.bw, h: L.bh, padX: L.framePadX, blockShift: 0, y: h / 2 - L.bh / 2, x: cx - L.bw / 2 };
   })() : null;
-  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || quotesL;
+  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || quotesL;
   // Box styles (squarebox/lightbox/gradline) have no frame layout:
   // their side pads are read here so the text centres in the box's
   // inner width, and the box paint below reuses them.
@@ -10132,7 +10294,7 @@ function draw() {
   // itself stays centred). alignW is maxLw for every other style, so
   // the three call sites below (line anchor, caret, editor) are
   // unchanged for them.
-  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || quotesL;
+  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || quotesL;
   const alignW = bubbleL ? bubbleL.w - (bubbleL.padLeft ?? bubbleL.padX) - (bubbleL.padRight ?? bubbleL.padX) : maxLw;
   lastBlock = {
     cx, cy: frameL ? frameL.y + frameL.h / 2 : h / 2,
@@ -10400,6 +10562,7 @@ function draw() {
   if (oliveSplatterL) paintOliveSplatter(oliveSplatterL, textFs);
   if (tealMarkerL) paintTealMarker(tealMarkerL, textFs);
   if (slateScallopL) paintSlateScallop(slateScallopL, textFs);
+  if (sketchframeL) paintSketchFrame(sketchframeL, textFs);
 
   // Re-assert the text font state before painting the lines: the card
   // paints above may change ctx.font for their chrome (the glass
@@ -10564,7 +10727,7 @@ function syncEditorLayout(fontSize, lineHeight, blockH, maxLw, shift = 0) {
 function redraw() {
   // Wait for webfonts so the canvas uses the real font, not a fallback.
   if (document.fonts?.load) {
-    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintOliveSplatterSamples(); paintTealMarkerSamples(); paintSlateScallopSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
+    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintOliveSplatterSamples(); paintTealMarkerSamples(); paintSlateScallopSamples(); paintSketchFrameSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
   }
   draw();
   paintStickerSamples();
@@ -10592,6 +10755,7 @@ function redraw() {
   paintOliveSplatterSamples();
   paintTealMarkerSamples();
   paintSlateScallopSamples();
+  paintSketchFrameSamples();
   paintBrushSamples();
   paintQuotesSamples();
   paintPinSamples();
@@ -11162,6 +11326,7 @@ function buildStylePicker() {
       if (item.id === 'olivesplatter') return '<canvas class="sample-canvas sample-canvas-olivesplatter" width="190" height="120"></canvas>';
       if (item.id === 'tealmarker') return '<canvas class="sample-canvas sample-canvas-tealmarker" width="190" height="120"></canvas>';
       if (item.id === 'slatescallop') return '<canvas class="sample-canvas sample-canvas-slatescallop" width="190" height="120"></canvas>';
+      if (item.id === 'sketchframe') return '<canvas class="sample-canvas sample-canvas-sketchframe" width="190" height="120"></canvas>';
       if (item.id === 'pin') return '<canvas class="sample-canvas sample-canvas-pin" width="190" height="120"></canvas>';
       if (item.id === 'music') return '<canvas class="sample-canvas sample-canvas-music" width="190" height="120"></canvas>';
       if (item.id === 'frame') return '<canvas class="sample-canvas sample-canvas-frame" width="190" height="120"></canvas>';
@@ -15454,6 +15619,72 @@ function paintSlateScallopSamples() {
       // If painting fails, fall back to the CSS approximation.
       const span = document.createElement('span');
       span.className = 'sample-slatescallop';
+      span.textContent = tr('متن شما');
+      cv.replaceWith(span);
+    }
+  }
+}
+function paintSketchFrameSamples() {
+  for (const cv of document.querySelectorAll('#stylePicker canvas.sample-canvas-sketchframe')) {
+    try {
+      const sctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      sctx.clearRect(0, 0, W, H);
+      const prevCtx = ctx;
+      ctx = sctx;
+      try {
+        ctx.textBaseline = 'middle';
+        // The sample text, laid out exactly like draw() does it: the
+        // frame scales with the rail, like the body text. The text
+        // wraps at sketchWrapWidth() (the inner rect's width), not
+        // at the full maxWidth — otherwise it would poke past the
+        // inner rect in the miniature.
+        const textFs = state.size;
+        ctx.font = `${state.weight} ${textFs}px ${fontFamily()}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${state.letterSpacing}px`;
+        const lineRanges = wrapLineRanges(tr('متن شما'), sketchWrapWidth());
+        const lines = lineRanges.map((r) => r.text);
+        const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
+        const blockH = lines.length * lineHeight;
+        const maxLw = Math.max(0, ...lines.map((l) => lineWidth(l)));
+        const gaps = lineRanges.map((lr, li) => justifyGap(lines[li], lineWidth(lines[li]), maxLw));
+        const sketchframeL = sketchFrameLayout(textFs, maxLw, blockH, lineHeight, 1080, 540);
+        const blockCx = 540 + sketchframeL.blockShift;
+        // The sample's text aligns inside the frame too (same alignW
+        // rule as draw()).
+        const alignW = sketchframeL.w - sketchframeL.padLeft - sketchframeL.padRight;
+        // Fit the whole frame INTO the sample canvas, centred,
+        // keeping the aspect — a uniform scale, so nothing is
+        // squashed. The frame has no offset shadow copy, so the fit
+        // counts only the frame itself.
+        const s = Math.min(W / sketchframeL.w, H / sketchframeL.h);
+        const cardCx = sketchframeL.x + sketchframeL.w / 2, cardCy = sketchframeL.y + sketchframeL.h / 2;
+        ctx.save();
+        try {
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(s, s);
+          ctx.translate(-cardCx, -cardCy);
+          paintSketchFrame(sketchframeL, textFs);
+          let y = 1080 / 2 - blockH / 2 + lineHeight / 2;
+          for (let li = 0; li < lines.length; li++) {
+            const line = lines[li];
+            const lw = lineWidth(line);
+            const lcx = alignCx(lw, alignW, line, gaps[li], blockCx);
+            const visLw = lw + gaps[li] * Math.max(0, line.split(' ').filter((w) => w !== '').length - 1);
+            lineJustifyGap = gaps[li];
+            STYLE_PAINT.sketchframe(line, lcx, y, visLw, textFs);
+            y += lineHeight;
+          }
+        } finally {
+          ctx.restore();
+        }
+      } finally {
+        ctx = prevCtx;
+      }
+    } catch {
+      // If painting fails, fall back to the CSS approximation.
+      const span = document.createElement('span');
+      span.className = 'sample-sketchframe';
       span.textContent = tr('متن شما');
       cv.replaceWith(span);
     }
