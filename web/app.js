@@ -592,12 +592,12 @@ const STYLE_CONTROLS = {
     { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
   ],
   bluebrush: [
-    { key: 'blueBrushC', label: 'رنگ براش', type: 'color', def: '#2097F3' },
+    { key: 'blueBrushC', label: 'رنگ براش', type: 'color', def: '#1ea0f7' },
     { key: 'blueBrushPadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 150, step: 1, def: 55, unit: '٪', editable: true },
     { key: 'blueBrushPadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 150, step: 1, def: 55, unit: '٪', editable: true },
     { key: 'blueBrushPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 140, unit: '٪', editable: true },
     { key: 'blueBrushPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 140, unit: '٪', editable: true },
-    { key: 'blueBrushShadowC', label: 'رنگ سایه', type: 'color', def: '#0A3D62' },
+    { key: 'blueBrushShadowO', label: 'شدت سایه', type: 'range', min: 0, max: 100, step: 1, def: 52, unit: '٪' },
     { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
     { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
   ],
@@ -2989,16 +2989,29 @@ const STYLE_PAINT = {
     drawWords(line, cx, y);
   },
   bluebrush: (line, cx, y, visLw, fs) => {
-    // The reference text is white with a dark drop shadow offset
-    // down-right, cast on the blue band. One drawWords call with a
-    // canvas shadow (wrapped in save/restore — the floatshadow
-    // lesson: shadow* must never leak into the next paint).
+    // His createBluePaintBrushBanner textShadow, verbatim: two black
+    // layers — 0 0.08em 0.14em rgba(0,0,0,shadowOpacity) and
+    // 0 0.03em 0.05em rgba(0,0,0,min(1,shadowOpacity+0.15)).
+    // Canvas has no layered text-shadow, so the text is drawn twice,
+    // once per shadow (the floatshadow pattern). Each pass is wrapped
+    // in save/restore so the shadow* state never leaks into the next
+    // paint.
+    const o = (sp('blueBrushShadowO') ?? 52) / 100;
+    const fill = state.colorTouched ? state.color : '#FFFFFF';
     ctx.save();
-    ctx.shadowColor = hexToRgba(sp('blueBrushShadowC') || '#0A3D62', 0.5);
-    ctx.shadowOffsetX = fs * 0.05;
-    ctx.shadowOffsetY = fs * 0.07;
-    ctx.shadowBlur = fs * 0.02;
-    ctx.fillStyle = state.colorTouched ? state.color : '#FFFFFF';
+    ctx.shadowColor = `rgba(0, 0, 0, ${o})`;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = fs * 0.08;
+    ctx.shadowBlur = fs * 0.14;
+    ctx.fillStyle = fill;
+    drawWords(line, cx, y);
+    ctx.restore();
+    ctx.save();
+    ctx.shadowColor = `rgba(0, 0, 0, ${Math.min(1, o + 0.15)})`;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = fs * 0.03;
+    ctx.shadowBlur = fs * 0.05;
+    ctx.fillStyle = fill;
     drawWords(line, cx, y);
     ctx.restore();
   },
@@ -7999,67 +8012,126 @@ function getBrushImage(brushColor, shadowColor) {
   return img;
 }
 
-// Blue brush band (Reza 2026-11-25 — from his reference IMAGE, no
-// pasted code): a long horizontal bright-blue (#2097F3, sampled
-// from the image) dry-brush stroke with bristled top/bottom edges,
-// thin streak tapers at both ends and splatter dots, white text
-// with a dark drop shadow on top. The red in his screenshot is the
-// canvas background, NOT part of the style. Same pattern as the
-// brushstroke band: the SVG is drawn as an image (no external
-// refs, so the canvas export is never tainted), with a flat Path2D
-// fallback while it loads. The band has NO offset shadow copy —
-// the reference's shadow is on the TEXT (see STYLE_PAINT). The
-// shapes span y 12..188 of the 200 viewBox (88% fill): the layout
-// sizes the box as if the band filled it, so with the original
-// 59% fill (y 40..158) a two-line text block was taller than the
-// painted band and poked out top and bottom (browser check
-// 2026-11-25). There is NO scratches mask — the reference band is
-// solid blue inside, only the edges are ragged (the mask cut
-// background streaks through the interior; removed 2026-11-25).
-const BLUE_BRUSH_PATHS = [
-  'M 62 61 L 538 52 L 546 90 L 538 134 L 68 140 L 60 96 Z',
-  'M 92 27 L 520 21 L 528 54 L 88 60 Z',
-  'M 72 137 L 528 131 L 534 167 L 80 173 Z',
-  'M 24 72 L 96 66 L 72 78 L 26 81 Z',
-  'M 30 104 L 110 99 L 86 110 L 32 113 Z',
-  'M 28 137 L 92 131 L 68 143 L 30 146 Z',
-  'M 504 60 L 576 54 L 550 66 L 506 69 Z',
-  'M 498 99 L 574 93 L 548 104 L 500 107 Z',
-  'M 510 140 L 572 134 L 546 146 L 512 149 Z',
-  'M 44 39 L 54 39 L 54 48 L 44 48 Z',
-  'M 556 39 L 568 39 L 568 49 L 556 49 Z',
-  'M 36 161 L 48 161 L 48 172 L 36 172 Z',
-  'M 552 170 L 564 170 L 564 181 L 552 181 Z',
-  'M 200 12 L 214 12 L 214 21 L 200 21 Z',
-  'M 380 179 L 396 179 L 396 188 L 380 188 Z',
-];
-function blueBrushSvgString(brushColor) {
-  const uid = 'bluebrush-svg';
-  const shape = BLUE_BRUSH_PATHS.map((d) => `<path d="${d}" />`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" width="600" height="200" preserveAspectRatio="none"><defs>`
-    + `<filter id="${uid}-drybrush" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">`
-    + `<feTurbulence type="fractalNoise" baseFrequency="0.007 0.34" numOctaves="3" seed="11" result="fineBristles" />`
-    + `<feColorMatrix in="fineBristles" type="matrix" values="1 0 0 0 0 0 0.10 0 0 0.45 0 0 0 0 0.5 0 0 0 1 0" result="horizontalNoise" />`
-    + `<feDisplacementMap in="SourceGraphic" in2="horizontalNoise" scale="36" xChannelSelector="R" yChannelSelector="G" result="displaced" />`
-    + `<feComponentTransfer in="displaced"><feFuncA type="linear" slope="2.4" intercept="-0.55" /></feComponentTransfer>`
-    + `</filter>`
-    + `<g id="${uid}-shape" filter="url(#${uid}-drybrush)">${shape}</g>`
-    + `</defs>`
-    + `<use href="#${uid}-shape" fill="${brushColor}" />`
-    + `</svg>`;
-}
-const blueBrushImgCache = new Map();
-function getBlueBrushImage(brushColor) {
+// Blue brush band (Reza 2026-11-29 — his createBluePaintBrushBanner
+// code, replacing the 2026-11-25 SVG band built from his reference
+// image): a 960x280 canvas with a solid rounded core, 190 horizontal
+// hair strands, 160 top/bottom splatters, and 95 destination-out
+// grooves that let the background show through at the edges. The
+// texture is painted once per colour onto an offscreen 960x280 canvas
+// (exactly his fixed canvas size) and drawImage'd onto the band box,
+// so it stretches with the box the way his CSS-stretched canvas does
+// — and the destination-out grooves stay contained in the offscreen
+// canvas instead of erasing the page background. The seeded PRNG
+// (seed 48271) makes the texture identical on every redraw.
+const BLUE_BRUSH_TEX_W = 960;
+const BLUE_BRUSH_TEX_H = 280;
+const blueBrushTexCache = new Map();
+function getBlueBrushTexture(brushColor) {
   const key = brushColor;
-  let img = blueBrushImgCache.get(key);
-  if (!img) {
-    img = new Image();
-    img.onload = () => { redraw(); };
-    // On error the fallback below keeps painting the flat shape.
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(blueBrushSvgString(brushColor));
-    blueBrushImgCache.set(key, img);
+  let tex = blueBrushTexCache.get(key);
+  if (tex) return tex;
+  tex = document.createElement('canvas');
+  tex.width = BLUE_BRUSH_TEX_W;
+  tex.height = BLUE_BRUSH_TEX_H;
+  const tctx = tex.getContext('2d');
+  const W = BLUE_BRUSH_TEX_W, H = BLUE_BRUSH_TEX_H;
+  // Seeded PRNG (his code verbatim) — the texture is stable across
+  // redraws instead of re-randomising every paint.
+  let seed = 48271;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  tctx.fillStyle = brushColor;
+  tctx.strokeStyle = brushColor;
+  tctx.lineCap = 'round';
+  tctx.lineJoin = 'round';
+  // 1) Core layer: solid centre so the text stays readable.
+  tctx.beginPath();
+  tctx.roundRect(145, 58, W - 290, H - 116, 26);
+  tctx.fill();
+  // 2) Horizontal hair strands (main body + frayed ends left/right).
+  for (let i = 0; i < 190; i++) {
+    const t = i / 189;
+    const y = 34 + t * (H - 68) + (rand() - 0.5) * 4;
+    const edgeDist = Math.abs(t - 0.5) * 2;
+    const leftReach = 28 + Math.pow(edgeDist, 1.5) * 75 + rand() * 88;
+    const rightReach = W - (28 + Math.pow(edgeDist, 1.5) * 75 + rand() * 88);
+    const lineW = (1 - edgeDist * 0.45) * (2.5 + rand() * 5.5);
+    tctx.globalAlpha = edgeDist > 0.78 ? 0.68 + rand() * 0.32 : 0.94 + rand() * 0.06;
+    tctx.lineWidth = lineW;
+    tctx.beginPath();
+    tctx.moveTo(leftReach, y);
+    tctx.lineTo(rightReach, y + (rand() - 0.5) * 2.2);
+    tctx.stroke();
+    if (rand() > 0.35) {
+      const dashLen = 8 + rand() * 34;
+      const gap = 6 + rand() * 20;
+      tctx.lineWidth = Math.max(1.2, lineW * 0.68);
+      tctx.beginPath();
+      tctx.moveTo(Math.max(8, leftReach - gap - dashLen), y);
+      tctx.lineTo(Math.max(10, leftReach - gap), y);
+      tctx.stroke();
+    }
+    if (rand() > 0.35) {
+      const dashLen = 8 + rand() * 34;
+      const gap = 6 + rand() * 20;
+      tctx.lineWidth = Math.max(1.2, lineW * 0.68);
+      tctx.beginPath();
+      tctx.moveTo(Math.min(W - 10, rightReach + gap), y);
+      tctx.lineTo(Math.min(W - 8, rightReach + gap + dashLen), y);
+      tctx.stroke();
+    }
   }
-  return img;
+  // 3) Splatter strokes along the top and bottom edges.
+  for (let i = 0; i < 160; i++) {
+    const isTop = i % 2 === 0;
+    const x = 85 + rand() * (W - 170);
+    const offset = rand() * 24;
+    const y = isTop ? 20 + offset : H - 20 - offset;
+    const len = 10 + rand() * 48;
+    const thick = 1.4 + rand() * 3.8;
+    tctx.globalAlpha = 0.55 + (offset / 24) * 0.45;
+    tctx.lineWidth = thick;
+    tctx.beginPath();
+    tctx.moveTo(x - len / 2, y);
+    tctx.lineTo(x + len / 2, y + (rand() - 0.5) * 1.6);
+    tctx.stroke();
+  }
+  // 4) Fine grooves at the edges (destination-out: the background
+  // shows through, the way his DOM version lets the page show).
+  tctx.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 95; i++) {
+    const zone = rand();
+    let x, y, len, thick;
+    if (zone < 0.36) {
+      x = 18 + rand() * 135;
+      y = 32 + rand() * (H - 64);
+      len = 16 + rand() * 58;
+      thick = 1.5 + rand() * 3.2;
+    } else if (zone < 0.72) {
+      x = W - 153 + rand() * 135;
+      y = 32 + rand() * (H - 64);
+      len = 16 + rand() * 58;
+      thick = 1.5 + rand() * 3.2;
+    } else {
+      const topSide = rand() > 0.5;
+      x = 110 + rand() * (W - 220);
+      y = topSide ? 28 + rand() * 26 : H - 28 - rand() * 26;
+      len = 14 + rand() * 46;
+      thick = 1.4 + rand() * 2.8;
+    }
+    tctx.globalAlpha = 0.75 + rand() * 0.25;
+    tctx.lineWidth = thick;
+    tctx.beginPath();
+    tctx.moveTo(x - len / 2, y);
+    tctx.lineTo(x + len / 2, y);
+    tctx.stroke();
+  }
+  tctx.globalCompositeOperation = 'source-over';
+  tctx.globalAlpha = 1;
+  blueBrushTexCache.set(key, tex);
+  return tex;
 }
 
 // Realistic pushpin (Reza 2026-11-23 — his createRealisticPushpin /
@@ -8301,20 +8373,10 @@ function blueBrushLayout(fs, maxLw, blockH, lineHeight, h, cx) {
   };
 }
 function paintBlueBrush(l, fs) {
-  const bx = l.x, by = l.y, bw = l.w, bh = l.h;
-  const img = getBlueBrushImage(sp('blueBrushC'));
-  if (img.complete && img.naturalWidth > 0) {
-    ctx.drawImage(img, bx, by, bw, bh);
-    return;
-  }
-  // Fallback (image still loading, or it failed): the same paths as
-  // flat canvas fills.
-  ctx.save();
-  ctx.translate(bx, by);
-  ctx.scale(bw / 600, bh / 200);
-  ctx.fillStyle = sp('blueBrushC');
-  for (const d of BLUE_BRUSH_PATHS) ctx.fill(new Path2D(d));
-  ctx.restore();
+  // His 960x280 texture, stretched to the band box — the way his
+  // CSS-stretched canvas stretches with the wrapper.
+  const tex = getBlueBrushTexture(sp('blueBrushC'));
+  ctx.drawImage(tex, l.x, l.y, l.w, l.h);
 }
 
 // The quotes frame layout (Reza 2026-11-23 — his createQuoteFrameStyle

@@ -185,7 +185,7 @@ const STYLE_PARAMS = {
   blueBrushPadBottom: { min: 0, max: 150 },
   blueBrushPadRight: { min: 0, max: 150 },
   blueBrushPadLeft: { min: 0, max: 150 },
-  blueBrushShadowC: { color: true },
+  blueBrushShadowO: { min: 0, max: 100 },
   // Bubble font-size knobs (Reza, 2026-11-25): each bubble style's
   // «اندازه فونت متن» % in its sheet.
   msgbubbleTextSize: { min: 50, max: 150 },
