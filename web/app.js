@@ -11870,7 +11870,7 @@ function selectFont(id) {
   document.querySelectorAll('#panel-font .pick-card').forEach((x) =>
     x.classList.toggle('active', x.dataset.fontId === id));
   if (font && !font.custom) ensureLazyFont(font).then(redraw);
-  redraw(); bouncePreview();
+  redraw(); scalePreview();
 }
 
 function fontCard(item, favs) {
@@ -11904,20 +11904,20 @@ function fontCard(item, favs) {
   return b;
 }
 
-// Motion (Reza, 2026-11-29): replay the fast bounceIn on the
+// Motion (Reza, 2026-11-29): replay the fast scale-in on the
 // preview whenever the look changes — style pick, font pick,
-// background tap. draw() itself never bounces (it runs on every
+// background tap. draw() itself never scales (it runs on every
 // keystroke and slider move), and colour swatches don't either
-// (tapping through swatches would bounce non-stop).
-function bouncePreview() {
+// (tapping through swatches would scale non-stop).
+function scalePreview() {
   const cv = $('preview');
   if (!cv) return;
-  cv.classList.remove('animate__bounceIn');
+  cv.classList.remove('animate__scaleIn');
   void cv.offsetWidth; // restart the animation
-  cv.classList.add('animate__bounceIn');
+  cv.classList.add('animate__scaleIn');
 }
 $('preview').addEventListener('animationend', (e) => {
-  if (e.animationName === 'animate__bounceIn') $('preview').classList.remove('animate__bounceIn');
+  if (e.animationName === 'animate__scaleIn') $('preview').classList.remove('animate__scaleIn');
 });
 
 function buildStylePicker() {
@@ -11931,7 +11931,7 @@ function buildStylePicker() {
       const def = STYLE_CONTROLS[id]?.find((c) => c.key === 'wordSpacing')?.def;
       if (typeof def === 'number') state.wordSpacing = def;
     }
-    renderStyleControls(); redraw(); bouncePreview();
+    renderStyleControls(); redraw(); scalePreview();
   },
     (item) => {
       // Sticker and tweet are real canvases (see paintStickerSamples /
@@ -17529,7 +17529,7 @@ $('bgBtn').addEventListener('click', () => {
   document.body.classList.toggle('light-bg', bg === '#FFFFFF');
   document.body.classList.toggle('mono-bg', bg === '#000000' || bg === '#FFFFFF');
   document.body.classList.toggle('dark-bg', bg === '#000000');
-  applyDefaultTextColor(); bouncePreview();
+  applyDefaultTextColor(); scalePreview();
 });
 // Text alignment button (right edge of the stage): one tap cycles
 // وسط‌چین → راست‌چین → چپ‌چین → هم‌تراز. The icon always shows the current state.
