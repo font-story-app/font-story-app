@@ -10482,14 +10482,23 @@ function paintTornPaper(l, fs) {
 
 // Ask question card (Reza 2026-11-29 — his createAskQuestionCard
 // code). The wrap cap (the angularWrapWidth pattern): the text
-// wraps at the max box width (1026) minus the horizontal inset
+// wraps at the card width (ASK_W) minus the horizontal inset
 // from the card edge to the text (body pad + inner-box pad).
+// The askcard's own width (Reza 2026-11-29): 760, i.e. 160px of
+// air on each side of the 1080 canvas, so the card's sides stay
+// clear of the size rail (left) and the align / settings buttons
+// (right) — those controls overlay the canvas edges (38px round
+// buttons at a 14px inset, ~52 screen px from the edge, ≈ 155
+// canvas px at phone scale). The CardW knob can still widen the
+// card up to 900; the wrap cap and the floor both use this width,
+// so at knob 0 the card is exactly 760 wide.
+const ASK_W = 760;
 function askWrapWidth() {
   const fs = state.size;
   const mB = Math.max(0, sp('askPadBottom') ?? 30) / 100 * fs;
   const mL = Math.max(0, sp('askPadLeft') ?? 58) / 100 * fs;
   const mR = Math.max(0, sp('askPadRight') ?? 58) / 100 * fs;
-  return Math.max(40, 1026 - (mB + mL) - (mB + mR));
+  return Math.max(40, ASK_W - (mB + mL) - (mB + mR));
 }
 function askLayout(fs, maxLw, blockH, lineHeight, h, cx) {
   const mT = Math.max(0, sp('askPadTop') ?? 40) / 100 * fs;
@@ -10508,13 +10517,15 @@ function askLayout(fs, maxLw, blockH, lineHeight, h, cx) {
   // app's lineHeight slider — the header is chrome.
   const headerFs = fs * 0.605;
   const headerText = sp('askHeader') ?? 'یه سؤال بپرس';
-  // Width floor 840: his card is a FIXED 560 wide (min(92vw,
-  // 560px) at his 720 viewport), not text-hugging — scaled to
-  // the 1080 canvas (560 x 1.5). With the short default text the
-  // hugging width (633) made the card square; the fixed floor
-  // keeps it a landscape rectangle like his design. (Reza,
-  // 2026-11-29.)
-  const w = Math.min(Math.max(maxLw + (mB + mL) + (mB + mR), 840, sp('askCardW')), 1026);
+  // Width floor ASK_W (760): his card is a FIXED 560 wide
+  // (min(92vw, 560px) at his 720 viewport), not text-hugging —
+  // scaled to the 1080 canvas (560 x 1.5) that would be 840, but
+  // the card must also stay clear of the size rail and the align
+  // / settings buttons, so it keeps 160px of air on each side:
+  // 760 wide. With the short default text the hugging width
+  // (633) made the card square; the fixed floor keeps it a
+  // landscape rectangle like his design. (Reza, 2026-11-29.)
+  const w = Math.min(Math.max(maxLw + (mB + mL) + (mB + mR), ASK_W, sp('askCardW')), 1026);
   // The header text wraps at the card width minus its side pads.
   // (Measured with the header font, then restored — the layout
   // never leaks a font into draw(); draw() re-asserts the text
