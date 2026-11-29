@@ -17,7 +17,7 @@ const ALLOWED_STYLES = [
   'sticker', 'tweet', 'note', 'message', 'halo', 'msgbubble', 'dropbubble', 'comicbubble', 'comicbubble2', 'ovalbubble', 'curvedoval', 'angularbubble', 'pixelbubble', 'handbubble', 'asypixelbubble', 'widepixelbubble', 'bluebrush', 'redbrush', 'purplezigzag', 'greenbrush', 'redgrunge', 'olivesplatter', 'tealmarker', 'slatescallop', 'brushstroke', 'pin', 'music', 'frame', 'bell', 'hearts', 'doubleFrame', 'msgnotif', 'stitched', 'sewingpin', 'spiral', 'windowcard', 'splitwindow', 'macwindow', 'heart', 'glassnotif', 'typed', 'corner', 'slantquote', 'brushquote', 'doubleline', 'yellowbars', 'metallic', 'gradbars', 'sideline', 'floatshadow', 'glowframe', 'cornerglow', 'vibrantshadow', 'glossyglass', 'gradientshadow', 'fading', 'shinygold', 'liftedshadow', 'centerdrop', 'sheenribbon', 'emeraldgradient', 'sharphighlight', 'glassoutline', 'layeredgold', 'metallicgold', 'neonglow',
   // StoryFont styles (Reza, 2026-11-22).
   'gradline',
-  'squarebox', 'lightbox', 'shadowline', 'sketchframe', 'glossypill', 'doodle', 'tornpaper', 'askcard', 'cartoon3dbutton', 'bluepill', 'greenpill',
+  'squarebox', 'lightbox', 'shadowline', 'sketchframe', 'glossypill', 'doodle', 'tornpaper', 'askcard', 'cartoon3dbutton', 'bluepill', 'greenpill', 'cartoonglossy',
 ];
 const ALLOWED_ASPECTS = ['9:16', '1:1'];
 const ALLOWED_ALIGNS = ['center', 'right', 'left', 'justify'];
@@ -311,6 +311,16 @@ const STYLE_PARAMS = {
   greenPillPadLeft: { min: 0, max: 150 },
   greenPillRingC: { color: true },
   greenPillFaceC: { color: true },
+  cartoonglossyCardW: { min: 0, max: 900 },
+  cartoonglossyCardH: { min: 0, max: 800 },
+  cartoonglossyPadTop: { min: 0, max: 150 },
+  cartoonglossyPadBottom: { min: 0, max: 150 },
+  cartoonglossyPadRight: { min: 0, max: 150 },
+  cartoonglossyPadLeft: { min: 0, max: 150 },
+  cartoonglossyTopC: { color: true },
+  cartoonglossyBottomC: { color: true },
+  cartoonglossyOutlineC: { color: true },
+  cartoonglossyStroke: { min: 0, max: 40 },
   // Bubble font-size knobs (Reza, 2026-11-25): each bubble style's
   // «اندازه فونت متن» % in its sheet.
   msgbubbleTextSize: { min: 50, max: 150 },
