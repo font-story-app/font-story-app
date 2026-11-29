@@ -13,11 +13,11 @@ const CUSTOM_FONT_RE = /^custom-[0-9a-f]{8}$/;
 const ALLOWED_STYLES = [
   'bold', 'highlight', 'neon', 'glass', 'retro', 'shadow',
   'glow', 'gradient', 'stroke', 'brush', 'pastille',
-  'arcadia', 'underline', 'pixel', 'quotes',
+  'arcadia', 'underline', 'overlappill', 'pixel', 'quotes',
   'sticker', 'tweet', 'note', 'message', 'halo', 'msgbubble', 'dropbubble', 'comicbubble', 'comicbubble2', 'ovalbubble', 'curvedoval', 'angularbubble', 'pixelbubble', 'handbubble', 'asypixelbubble', 'widepixelbubble', 'bluebrush', 'redbrush', 'purplezigzag', 'greenbrush', 'redgrunge', 'olivesplatter', 'tealmarker', 'slatescallop', 'brushstroke', 'pin', 'music', 'frame', 'bell', 'hearts', 'doubleFrame', 'msgnotif', 'stitched', 'sewingpin', 'spiral', 'windowcard', 'splitwindow', 'macwindow', 'heart', 'glassnotif', 'typed', 'corner', 'slantquote', 'brushquote', 'doubleline', 'yellowbars', 'metallic', 'gradbars', 'sideline', 'floatshadow', 'glowframe', 'cornerglow', 'vibrantshadow', 'glossyglass', 'gradientshadow', 'fading', 'shinygold', 'liftedshadow', 'centerdrop', 'sheenribbon', 'emeraldgradient', 'sharphighlight', 'glassoutline', 'layeredgold', 'metallicgold', 'neonglow',
   // StoryFont styles (Reza, 2026-11-22).
   'gradline',
-  'squarebox', 'lightbox', 'shadowline', 'sketchframe', 'glossypill', 'doodle', 'tornpaper', 'askcard',
+  'squarebox', 'lightbox', 'shadowline', 'sketchframe', 'glossypill', 'doodle', 'tornpaper', 'askcard', 'cartoon3dbutton',
 ];
 const ALLOWED_ASPECTS = ['9:16', '1:1'];
 const ALLOWED_ALIGNS = ['center', 'right', 'left', 'justify'];
@@ -53,6 +53,15 @@ const STYLE_PARAMS = {
   brushBoxR: { min: 0, max: 40 },
   underlineC: { color: true },
   underlineShadowC: { color: true },
+  overlapCardW: { min: 0, max: 900 },
+  overlapCardH: { min: 0, max: 800 },
+  overlapBarC: { color: true },
+  overlapShadowC: { color: true },
+  overlapShadow: { min: 0, max: 20 },
+  overlapPadTop: { min: 0, max: 150 },
+  overlapPadBottom: { min: 0, max: 150 },
+  overlapPadRight: { min: 0, max: 150 },
+  overlapPadLeft: { min: 0, max: 150 },
   pixelSize: { min: 2, max: 12 },
   stickerOutline: { min: 5, max: 20 },
   stickerShadow: { min: 0, max: 40 },
@@ -273,6 +282,16 @@ const STYLE_PARAMS = {
   askPadBottom: { min: 0, max: 150 },
   askPadRight: { min: 0, max: 150 },
   askPadLeft: { min: 0, max: 150 },
+  cartoonCardW: { min: 0, max: 900 },
+  cartoonCardH: { min: 0, max: 800 },
+  cartoonPadTop: { min: 0, max: 150 },
+  cartoonPadBottom: { min: 0, max: 150 },
+  cartoonPadRight: { min: 0, max: 150 },
+  cartoonPadLeft: { min: 0, max: 150 },
+  cartoonFaceC: { color: true },
+  cartoonBaseC: { color: true },
+  cartoonOutlineC: { color: true },
+  cartoonStroke: { min: 0, max: 40 },
   // Bubble font-size knobs (Reza, 2026-11-25): each bubble style's
   // «اندازه فونت متن» % in its sheet.
   msgbubbleTextSize: { min: 50, max: 150 },

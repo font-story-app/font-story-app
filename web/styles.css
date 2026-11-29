@@ -546,6 +546,10 @@ body.editing .sheet, body.editing .tabbar { display: none; }
 .pick-card .sample canvas.sample-canvas-doubleline {
   height: 60px;
 }
+/* Overlap pill preview: same miniature treatment as the doubleline card. */
+.pick-card .sample canvas.sample-canvas-overlappill {
+  height: 60px;
+}
 /* Yellow bars banner preview: same miniature treatment as the doubleline card. */
 .pick-card .sample canvas.sample-canvas-yellowbars {
   height: 60px;
@@ -620,6 +624,9 @@ body.editing .sheet, body.editing .tabbar { display: none; }
   height: 60px;
 }
 .pick-card .sample canvas.sample-canvas-askcard {
+  height: 60px;
+}
+.pick-card .sample canvas.sample-canvas-cartoon3dbutton {
   height: 60px;
 }
 .pick-card .name { display: block; font-size: 12px; margin-top: 4px; color: rgba(255,255,255,0.85); }
@@ -765,6 +772,7 @@ body.editing .sheet, body.editing .tabbar { display: none; }
 .sample-slantquote { background: transparent; color: #fff; border: 2px solid #fff; border-radius: 10px; padding: 0 6px; }
 .sample-brushquote { background: #ffc40c; color: #000; border: 2px solid #000; border-radius: 10px; padding: 0 6px; }
 .sample-doubleline { background: transparent; color: #fff; border-top: 2px solid rgba(0, 0, 0, 0.24); border-bottom: 2px solid rgba(0, 0, 0, 0.24); padding: 6px; }
+.sample-overlappill { background: #ff5252; color: #fff; border-radius: 10px; padding: 0 6px; }
 .sample-yellowbars { background: rgba(26, 0, 8, 0.34); color: #fff; border-left: 6px solid #fce93a; border-right: 6px solid #fce93a; padding: 6px; }
 .sample-gradbars { background: transparent; color: #fff; border-left: 4px solid #ff0000; border-right: 4px solid #ff0000; padding: 6px; }
 .sample-sideline { background: transparent; color: #fff; border-right: 4px solid #ffffff; padding: 6px; }
@@ -812,6 +820,7 @@ body.editing .sheet, body.editing .tabbar { display: none; }
 .sample-doodle { background: #f7d44c; color: #222222; border-radius: 4px; padding: 0 10px; }
 .sample-tornpaper { background: #ffffff; color: #181818; border: 1px solid #dddddd; border-radius: 4px; padding: 0 10px; }
 .sample-askcard { background: #f3f3f4; color: #1b1b1b; border-radius: 4px; padding: 0 10px; }
+.sample-cartoon3dbutton { background: #f7b239; color: #fff; }
 /* Dry-brush preview fallback (used only if the canvas paint fails). */
 .sample-brushstroke { background: #241e5a; color: #fff; border-radius: 4px; padding: 0 10px; }
 
