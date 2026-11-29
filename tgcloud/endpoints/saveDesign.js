@@ -17,7 +17,7 @@ const ALLOWED_STYLES = [
   'sticker', 'tweet', 'note', 'message', 'halo', 'msgbubble', 'dropbubble', 'comicbubble', 'comicbubble2', 'ovalbubble', 'curvedoval', 'angularbubble', 'pixelbubble', 'handbubble', 'asypixelbubble', 'widepixelbubble', 'bluebrush', 'redbrush', 'purplezigzag', 'greenbrush', 'redgrunge', 'olivesplatter', 'tealmarker', 'slatescallop', 'brushstroke', 'pin', 'music', 'frame', 'bell', 'hearts', 'doubleFrame', 'msgnotif', 'stitched', 'sewingpin', 'spiral', 'windowcard', 'splitwindow', 'macwindow', 'heart', 'glassnotif', 'typed', 'corner', 'slantquote', 'brushquote', 'doubleline', 'yellowbars', 'metallic', 'gradbars', 'sideline', 'floatshadow', 'glowframe', 'cornerglow', 'vibrantshadow', 'glossyglass', 'gradientshadow', 'fading', 'shinygold', 'liftedshadow', 'centerdrop', 'sheenribbon', 'emeraldgradient', 'sharphighlight', 'glassoutline', 'layeredgold', 'metallicgold', 'neonglow',
   // StoryFont styles (Reza, 2026-11-22).
   'gradline',
-  'squarebox', 'lightbox', 'shadowline', 'sketchframe', 'glossypill',
+  'squarebox', 'lightbox', 'shadowline', 'sketchframe', 'glossypill', 'doodle',
 ];
 const ALLOWED_ASPECTS = ['9:16', '1:1'];
 const ALLOWED_ALIGNS = ['center', 'right', 'left', 'justify'];
@@ -245,6 +245,14 @@ const STYLE_PARAMS = {
   pillPadLeft: { min: 0, max: 150 },
   pillMainC: { color: true },
   pillBaseC: { color: true },
+  doodleCardW: { min: 0, max: 900 },
+  doodleCardH: { min: 0, max: 800 },
+  doodlePadTop: { min: 0, max: 150 },
+  doodlePadBottom: { min: 0, max: 150 },
+  doodlePadRight: { min: 0, max: 150 },
+  doodlePadLeft: { min: 0, max: 150 },
+  doodleMainC: { color: true },
+  doodleSparkC: { color: true },
   // Bubble font-size knobs (Reza, 2026-11-25): each bubble style's
   // «اندازه فونت متن» % in its sheet.
   msgbubbleTextSize: { min: 50, max: 150 },

@@ -139,6 +139,7 @@ const STYLES = [
   { id: 'sharphighlight', label: 'هایلایت تیز' },
   { id: 'sketchframe', label: 'قاب اسکچ' },
   { id: 'glossypill', label: 'کپسول براق سه‌بعدی' },
+  { id: 'doodle', label: 'نشان دودل' },
 ];
 
 const COLORS = ['#FFFFFF', '#1F2421', '#E6483F', '#F4D93E', '#3FA98A', '#2E7DD1',
@@ -762,12 +763,29 @@ const STYLE_CONTROLS = {
   glossypill: [
     { key: 'pillCardW', label: 'عرض کادر', type: 'range', min: 0, max: 900, step: 1, def: 0, unit: 'px' },
     { key: 'pillCardH', label: 'ارتفاع کادر', type: 'range', min: 0, max: 800, step: 1, def: 0, unit: 'px' },
-    { key: 'pillPadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 150, step: 1, def: 53, unit: '٪', editable: true },
-    { key: 'pillPadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 150, step: 1, def: 53, unit: '٪', editable: true },
-    { key: 'pillPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 150, unit: '٪', editable: true },
-    { key: 'pillPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 150, unit: '٪', editable: true },
+    { key: 'pillPadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 150, step: 1, def: 15, unit: '٪', editable: true },
+    { key: 'pillPadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 150, step: 1, def: 15, unit: '٪', editable: true },
+    { key: 'pillPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 50, unit: '٪', editable: true },
+    { key: 'pillPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 50, unit: '٪', editable: true },
     { key: 'pillMainC', label: 'رنگ اصلی', type: 'color', def: '#ffd014' },
     { key: 'pillBaseC', label: 'رنگ پایه', type: 'color', def: '#c66e07' },
+    { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
+    { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
+  ],
+  // Doodle spark badge (Reza, 2026-11-29 — his createDoodleSparkBadge
+  // code): a hand-drawn wavy yellow badge with three emphasis
+  // sparks above it. The pads are % of the font size (his
+  // vw-driven padding), CardW/CardH def 0 (hug the text). No text
+  // shadow in his code — plain dark text (#222222).
+  doodle: [
+    { key: 'doodleCardW', label: 'عرض کادر', type: 'range', min: 0, max: 900, step: 1, def: 0, unit: 'px' },
+    { key: 'doodleCardH', label: 'ارتفاع کادر', type: 'range', min: 0, max: 800, step: 1, def: 0, unit: 'px' },
+    { key: 'doodlePadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 150, step: 1, def: 46, unit: '٪', editable: true },
+    { key: 'doodlePadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 150, step: 1, def: 46, unit: '٪', editable: true },
+    { key: 'doodlePadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 132, unit: '٪', editable: true },
+    { key: 'doodlePadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 132, unit: '٪', editable: true },
+    { key: 'doodleMainC', label: 'رنگ اصلی', type: 'color', def: '#f7d44c' },
+    { key: 'doodleSparkC', label: 'رنگ جرقه', type: 'color', def: '#222222' },
     { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
     { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
   ],
@@ -3373,6 +3391,13 @@ const STYLE_PAINT = {
     // text on the glossy face. The colour tab wins once picked,
     // else his #262626.
     ctx.fillStyle = state.colorTouched ? state.color : '#262626';
+    drawWords(line, cx, y);
+  },
+  doodle: (line, cx, y, visLw, fs) => {
+    // No shadow in his createDoodleSparkBadge code — plain sharp
+    // dark text on the yellow badge. The colour tab wins once
+    // picked, else his #222222.
+    ctx.fillStyle = state.colorTouched ? state.color : '#222222';
     drawWords(line, cx, y);
   },
   brushstroke: (line, cx, y) => {
@@ -9911,24 +9936,48 @@ const GLOSSY_RIGHT_ARC = 'M 36 22 A 64 64 0 0 1 70 68';
 // never pokes past the pill's sides.
 function glossyWrapWidth() {
   const fs = state.size;
-  const mL = Math.max(0, sp('pillPadLeft') ?? 150) / 100 * fs;
-  const mR = Math.max(0, sp('pillPadRight') ?? 150) / 100 * fs;
+  const mL = Math.max(0, sp('pillPadLeft') ?? 50) / 100 * fs;
+  const mR = Math.max(0, sp('pillPadRight') ?? 50) / 100 * fs;
   return Math.max(40, 1026 - mL - mR);
 }
 function glossyPillLayout(fs, maxLw, blockH, lineHeight, h, cx) {
-  const mL = Math.max(0, sp('pillPadLeft') ?? 150) / 100 * fs;
-  const mR = Math.max(0, sp('pillPadRight') ?? 150) / 100 * fs;
-  const mT = Math.max(0, sp('pillPadTop') ?? 53) / 100 * fs;
-  const mB = Math.max(0, sp('pillPadBottom') ?? 53) / 100 * fs;
+  const mL = Math.max(0, sp('pillPadLeft') ?? 50) / 100 * fs;
+  const mR = Math.max(0, sp('pillPadRight') ?? 50) / 100 * fs;
+  const mT = Math.max(0, sp('pillPadTop') ?? 15) / 100 * fs;
+  const mB = Math.max(0, sp('pillPadBottom') ?? 15) / 100 * fs;
   const depth = 0.36 * fs;
-  // His face minWidth (560px at a 720px wrapper) is covered by the
-  // 720px box floor (the brush-family min-width pattern); the face
-  // fills the box and the base is the same pill shifted down by
-  // the depth. Extra CardH stretches the FACE (the pill grows
-  // taller); the text stays centred in the face.
-  const w = Math.min(Math.max(maxLw + mL + mR, 720, sp('pillCardW')), 1026);
+  // Reza 2026-11-29: pad defaults are 15% top/bottom, 50% sides,
+  // and there is no width floor (the 720px floor from his wrapper
+  // width is gone: it was the leftover left/right gap even with
+  // the pads at 0, and his 520px face minWidth is dropped for the
+  // same reason; the pads were 0 first, then 15/50 at his ask).
+  // CardW can still widen the pill if he ever wants it. The face
+  // fills the box
+  // and the base is the same pill shifted down by the depth. Extra
+  // CardH stretches the FACE (the pill grows taller); the text
+  // stays centred in the face.
   const extraH = Math.max(0, (sp('pillCardH') ?? 0) - (blockH + mT + mB + depth));
   const faceH = blockH + mT + mB + extraH;
+  // Automatic side margin (Reza 2026-11-29): a fully rounded
+  // capsule narrows toward its top and bottom, so with zero pads a
+  // line ABOVE or BELOW the centre is wider than the capsule's
+  // chord at its own height — its glyphs poke out of the curved
+  // ends (browser-verified: 6px left / 11px right on a two-line
+  // text). The pill is widened by exactly the chord deficit at
+  // the farthest line's centre: the capsule's width at offset d
+  // from the centre is (w - 2r) + 2*sqrt(r^2 - d^2), so the line
+  // needs w >= lw + 2r - 2*sqrt(r^2 - d^2). A single line sits at
+  // the centre (d = 0), so the extra is 0 and it still hugs the
+  // text exactly. (w stays capped at 1026, so an extremely wide
+  // multi-line text can still touch the ends.)
+  const lines = Math.max(1, Math.round(blockH / lineHeight));
+  const dyMax = (lines - 1) / 2 * lineHeight;
+  const r = faceH / 2;
+  // The pads already cover part of the deficit, so the extra is
+  // only what is left after them (0 for 1–3 lines at the 50%
+  // side pads; it kicks in from 4 lines up).
+  const chordExtra = dyMax > 0 ? Math.max(0, 2 * (r - Math.sqrt(Math.max(0, r * r - dyMax * dyMax))) - (mL + mR)) : 0;
+  const w = Math.min(Math.max(maxLw + mL + mR + chordExtra, sp('pillCardW')), 1026);
   const effPadTop = mT + extraH / 2;
   const effPadBottom = mB + extraH / 2;
   const blockShift = (mL - mR) / 2;
@@ -10041,6 +10090,119 @@ function paintGlossyPill(l, fs) {
   ctx.lineWidth = 2;
   roundRect(l.x + 1, l.y + 1, l.w - 2, l.faceH - 2, r - 1);
   ctx.stroke();
+  ctx.restore();
+}
+
+// Doodle spark badge (Reza 2026-11-29 — his createDoodleSparkBadge
+// code): his updateVector math, ported verbatim as pure functions
+// of the box size (no DOM, no ResizeObserver). The pill path is a
+// hand-drawn wavy outline — 10 quadratic segments on the top edge,
+// a bulging cubic on the right, 10 quadratic segments on the bottom
+// edge, a bulging cubic on the left — and the three emphasis sparks
+// above it. Everything is in WRAPPER coordinates (origin at the
+// wrapper's top-left, viewBox totalW x totalH); the paint
+// translates to the wrapper top. No randomness, no cache.
+function doodlePillPath(totalW, totalH, boxH) {
+  const sparkArea = Math.max(36, totalH - boxH);
+  const padX = 8;
+  const topY = sparkArea + 3;
+  const botY = totalH - 3;
+  const h = botY - topY;
+  const r = Math.min(h * 0.28, 36);
+  const startX = padX + r;
+  const endX = totalW - padX - r;
+  const spanX = Math.max(20, endX - startX);
+  const steps = 10;
+  let d = `M ${startX.toFixed(1)} ${topY.toFixed(1)}`;
+  for (let i = 1; i <= steps; i++) {
+    const tPrev = (i - 0.5) / steps;
+    const tCurr = i / steps;
+    const ctrlX = startX + spanX * tPrev;
+    const x = startX + spanX * tCurr;
+    const ctrlWave = Math.sin(tPrev * Math.PI * 5.4 + 0.5) * 2.1 + Math.cos(tPrev * Math.PI * 2.3) * 1.4;
+    const endWave = i === steps ? 0.6 : Math.sin(tCurr * Math.PI * 5.4 + 0.5) * 1.9 + Math.cos(tCurr * Math.PI * 2.3) * 1.2;
+    d += ` Q ${ctrlX.toFixed(1)} ${(topY + ctrlWave).toFixed(1)}, ${x.toFixed(1)} ${(topY + endWave).toFixed(1)}`;
+  }
+  d += ` C ${(totalW - padX + 5).toFixed(1)} ${(topY + h * 0.08).toFixed(1)}, ${(totalW - padX + 4).toFixed(1)} ${(botY - h * 0.08).toFixed(1)}, ${endX.toFixed(1)} ${(botY - 0.8).toFixed(1)}`;
+  for (let i = 1; i <= steps; i++) {
+    const tPrev = (i - 0.5) / steps;
+    const tCurr = i / steps;
+    const ctrlX = endX - spanX * tPrev;
+    const x = endX - spanX * tCurr;
+    const ctrlWave = Math.sin(tPrev * Math.PI * 4.8 + 1.9) * 2.3 + Math.cos(tPrev * Math.PI * 2.8 + 0.4) * 1.4;
+    const endWave = i === steps ? -0.4 : Math.sin(tCurr * Math.PI * 4.8 + 1.9) * 2.0 + Math.cos(tCurr * Math.PI * 2.8 + 0.4) * 1.1;
+    d += ` Q ${ctrlX.toFixed(1)} ${(botY + ctrlWave).toFixed(1)}, ${x.toFixed(1)} ${(botY + endWave).toFixed(1)}`;
+  }
+  d += ` C ${(padX - 5).toFixed(1)} ${(botY - h * 0.09).toFixed(1)}, ${(padX - 4).toFixed(1)} ${(topY + h * 0.09).toFixed(1)}, ${startX.toFixed(1)} ${topY.toFixed(1)} Z`;
+  return d;
+}
+// His spark scale: the sparks grow with the pill height but are
+// capped at 1.18 (and floored at 0.76).
+function doodleSparkScale(boxH) {
+  return Math.min(1.18, Math.max(0.76, (boxH - 6) / 118));
+}
+function doodleSparkPaths(totalW, totalH, boxH) {
+  const sparkArea = Math.max(36, totalH - boxH);
+  const cx = totalW / 2;
+  const s = doodleSparkScale(boxH);
+  const baseY = sparkArea - 10 * s;
+  return [
+    `M ${(cx - 32 * s).toFixed(1)} ${(baseY - 1 * s).toFixed(1)} Q ${(cx - 37 * s).toFixed(1)} ${(baseY - 13 * s).toFixed(1)}, ${(cx - 41 * s).toFixed(1)} ${(baseY - 25 * s).toFixed(1)}`,
+    `M ${(cx - 0.5 * s).toFixed(1)} ${(baseY - 3 * s).toFixed(1)} Q ${(cx + 0.6 * s).toFixed(1)} ${(baseY - 16 * s).toFixed(1)}, ${(cx - 0.2 * s).toFixed(1)} ${(baseY - 29 * s).toFixed(1)}`,
+    `M ${(cx + 31 * s).toFixed(1)} ${(baseY - 1 * s).toFixed(1)} Q ${(cx + 36 * s).toFixed(1)} ${(baseY - 13 * s).toFixed(1)}, ${(cx + 40 * s).toFixed(1)} ${(baseY - 25 * s).toFixed(1)}`,
+  ];
+}
+// The wrap cap (the angularWrapWidth pattern): the text wraps at
+// the max box width (1026) minus the side pads — so a long text
+// never pokes past the badge's sides.
+function doodleWrapWidth() {
+  const fs = state.size;
+  const mL = Math.max(0, sp('doodlePadLeft') ?? 132) / 100 * fs;
+  const mR = Math.max(0, sp('doodlePadRight') ?? 132) / 100 * fs;
+  return Math.max(40, 1026 - mL - mR);
+}
+function doodleLayout(fs, maxLw, blockH, lineHeight, h, cx) {
+  const mL = Math.max(0, sp('doodlePadLeft') ?? 132) / 100 * fs;
+  const mR = Math.max(0, sp('doodlePadRight') ?? 132) / 100 * fs;
+  const mT = Math.max(0, sp('doodlePadTop') ?? 46) / 100 * fs;
+  const mB = Math.max(0, sp('doodlePadBottom') ?? 46) / 100 * fs;
+  // The spark area above the pill (his paddingTop clamp 42..60px):
+  // the sparks are capped at s = 1.18 (~34px tall), so the area
+  // scales with the spark size, not the font — 0.58 x fs puts the
+  // spark bottoms ~12px above the pill top and leaves ~18px above
+  // them, matching his proportions.
+  const sparkArea = 0.58 * fs;
+  // His bodyBox minWidth (520px) is the box floor; the pill fills
+  // the box and the sparks hang in the area above it. Extra CardH
+  // stretches the PILL (the badge grows taller); the text stays
+  // centred in the pill.
+  const w = Math.min(Math.max(maxLw + mL + mR, 520, sp('doodleCardW')), 1026);
+  const extraH = Math.max(0, (sp('doodleCardH') ?? 0) - (blockH + mT + mB + sparkArea));
+  const boxH = blockH + mT + mB + extraH;
+  const effPadTop = mT + extraH / 2;
+  const effPadBottom = mB + extraH / 2;
+  const blockShift = (mL - mR) / 2;
+  return {
+    x: cx - w / 2, y: h / 2 - blockH / 2 - effPadTop, w, h: boxH + sparkArea,
+    boxH, sparkArea,
+    padX: (mL + mR) / 2, padLeft: mL, padRight: mR, padTop: effPadTop, padBottom: effPadBottom, blockShift,
+  };
+}
+function paintDoodle(l, fs) {
+  const mainC = sp('doodleMainC') ?? '#f7d44c';
+  const sparkC = sp('doodleSparkC') ?? '#222222';
+  // The generator works in WRAPPER coordinates, so translate to
+  // the wrapper top — the pill top is one sparkArea below it.
+  ctx.save();
+  ctx.translate(l.x, l.y - l.sparkArea);
+  ctx.fillStyle = mainC;
+  ctx.fill(new Path2D(doodlePillPath(l.w, l.h, l.boxH)));
+  ctx.strokeStyle = sparkC;
+  ctx.lineWidth = 8.2 * doodleSparkScale(l.boxH);
+  ctx.lineCap = 'round';
+  for (const d of doodleSparkPaths(l.w, l.h, l.boxH)) {
+    ctx.stroke(new Path2D(d));
+  }
   ctx.restore();
 }
 
@@ -10230,7 +10392,7 @@ function draw() {
   // Angular bubble: the text wraps inside the white body (see
   // angularWrapWidth) — the body is only 0.6258 of the box, so a
   // line wrapped at the canvas width would outgrow it.
-  const wrapWidth = quoteRef ? quoteRef.refMaxLw : state.style === 'angularbubble' ? angularWrapWidth() : state.style === 'handbubble' ? handWrapWidth() : state.style === 'sketchframe' ? sketchWrapWidth() : state.style === 'glossypill' ? glossyWrapWidth() : maxWidth;
+  const wrapWidth = quoteRef ? quoteRef.refMaxLw : state.style === 'angularbubble' ? angularWrapWidth() : state.style === 'handbubble' ? handWrapWidth() : state.style === 'sketchframe' ? sketchWrapWidth() : state.style === 'glossypill' ? glossyWrapWidth() : state.style === 'doodle' ? doodleWrapWidth() : maxWidth;
   const lineRanges = wrapLineRanges(state.text || '…', wrapWidth);
   const lines = lineRanges.map((r) => r.text);
   const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
@@ -10463,6 +10625,7 @@ function draw() {
   const slateScallopL = state.style === 'slatescallop' ? slateScallopLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const sketchframeL = state.style === 'sketchframe' ? sketchFrameLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const glossypillL = state.style === 'glossypill' ? glossyPillLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
+  const doodleL = state.style === 'doodle' ? doodleLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   // The quotes frame is a fixed card (see quoteRefLayout): sized from
   // the reference text width and the taller of the reference / current
   // block height, so the sliders never move it — only the text inside
@@ -10473,7 +10636,7 @@ function draw() {
     const L = quoteFrameLayout(QUOTE_REF_FS, quoteRef.refMaxLw, Math.max(quoteRef.refBlockH, blockH));
     return { L, w: L.bw, h: L.bh, padX: L.framePadX, blockShift: 0, y: h / 2 - L.bh / 2, x: cx - L.bw / 2 };
   })() : null;
-  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || quotesL;
+  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || doodleL || quotesL;
   // Box styles (squarebox/lightbox/gradline) have no frame layout:
   // their side pads are read here so the text centres in the box's
   // inner width, and the box paint below reuses them.
@@ -10486,7 +10649,7 @@ function draw() {
   // itself stays centred). alignW is maxLw for every other style, so
   // the three call sites below (line anchor, caret, editor) are
   // unchanged for them.
-  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || quotesL;
+  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || doodleL || quotesL;
   const alignW = bubbleL ? bubbleL.w - (bubbleL.padLeft ?? bubbleL.padX) - (bubbleL.padRight ?? bubbleL.padX) : maxLw;
   lastBlock = {
     cx, cy: frameL ? frameL.y + frameL.h / 2 : h / 2,
@@ -10756,6 +10919,7 @@ function draw() {
   if (slateScallopL) paintSlateScallop(slateScallopL, textFs);
   if (sketchframeL) paintSketchFrame(sketchframeL, textFs);
   if (glossypillL) paintGlossyPill(glossypillL, textFs);
+  if (doodleL) paintDoodle(doodleL, textFs);
 
   // Re-assert the text font state before painting the lines: the card
   // paints above may change ctx.font for their chrome (the glass
@@ -10920,7 +11084,7 @@ function syncEditorLayout(fontSize, lineHeight, blockH, maxLw, shift = 0) {
 function redraw() {
   // Wait for webfonts so the canvas uses the real font, not a fallback.
   if (document.fonts?.load) {
-    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintOliveSplatterSamples(); paintTealMarkerSamples(); paintSlateScallopSamples(); paintSketchFrameSamples(); paintGlossyPillSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
+    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintOliveSplatterSamples(); paintTealMarkerSamples(); paintSlateScallopSamples(); paintSketchFrameSamples(); paintGlossyPillSamples(); paintDoodleSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
   }
   draw();
   paintStickerSamples();
@@ -10950,6 +11114,7 @@ function redraw() {
   paintSlateScallopSamples();
   paintSketchFrameSamples();
   paintGlossyPillSamples();
+  paintDoodleSamples();
   paintBrushSamples();
   paintQuotesSamples();
   paintPinSamples();
@@ -11522,6 +11687,7 @@ function buildStylePicker() {
       if (item.id === 'slatescallop') return '<canvas class="sample-canvas sample-canvas-slatescallop" width="190" height="120"></canvas>';
       if (item.id === 'sketchframe') return '<canvas class="sample-canvas sample-canvas-sketchframe" width="190" height="120"></canvas>';
       if (item.id === 'glossypill') return '<canvas class="sample-canvas sample-canvas-glossypill" width="190" height="120"></canvas>';
+      if (item.id === 'doodle') return '<canvas class="sample-canvas sample-canvas-doodle" width="190" height="120"></canvas>';
       if (item.id === 'pin') return '<canvas class="sample-canvas sample-canvas-pin" width="190" height="120"></canvas>';
       if (item.id === 'music') return '<canvas class="sample-canvas sample-canvas-music" width="190" height="120"></canvas>';
       if (item.id === 'frame') return '<canvas class="sample-canvas sample-canvas-frame" width="190" height="120"></canvas>';
@@ -15947,6 +16113,72 @@ function paintGlossyPillSamples() {
       // If painting fails, fall back to the CSS approximation.
       const span = document.createElement('span');
       span.className = 'sample-glossypill';
+      span.textContent = tr('متن شما');
+      cv.replaceWith(span);
+    }
+  }
+}
+
+function paintDoodleSamples() {
+  for (const cv of document.querySelectorAll('#stylePicker canvas.sample-canvas-doodle')) {
+    try {
+      const sctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      sctx.clearRect(0, 0, W, H);
+      const prevCtx = ctx;
+      ctx = sctx;
+      try {
+        ctx.textBaseline = 'middle';
+        // The sample text, laid out exactly like draw() does it: the
+        // badge scales with the rail, like the body text. The text
+        // wraps at doodleWrapWidth() (the max box width minus the
+        // side pads), not at the full maxWidth — otherwise it would
+        // poke past the badge's sides in the miniature.
+        const textFs = state.size;
+        ctx.font = `${state.weight} ${textFs}px ${fontFamily()}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${state.letterSpacing}px`;
+        const lineRanges = wrapLineRanges(tr('متن شما'), doodleWrapWidth());
+        const lines = lineRanges.map((r) => r.text);
+        const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
+        const blockH = lines.length * lineHeight;
+        const maxLw = Math.max(0, ...lines.map((l) => lineWidth(l)));
+        const gaps = lineRanges.map((lr, li) => justifyGap(lines[li], lineWidth(lines[li]), maxLw));
+        const doodleL = doodleLayout(textFs, maxLw, blockH, lineHeight, 1080, 540);
+        const blockCx = 540 + doodleL.blockShift;
+        // The sample's text aligns inside the badge too (same alignW
+        // rule as draw()).
+        const alignW = doodleL.w - doodleL.padLeft - doodleL.padRight;
+        // Fit the whole wrapper (pill + spark area) INTO the sample
+        // canvas, centred, keeping the aspect — a uniform scale, so
+        // nothing is squashed.
+        const s = Math.min(W / doodleL.w, H / doodleL.h);
+        const cardCx = doodleL.x + doodleL.w / 2, cardCy = doodleL.y + doodleL.h / 2;
+        ctx.save();
+        try {
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(s, s);
+          ctx.translate(-cardCx, -cardCy);
+          paintDoodle(doodleL, textFs);
+          let y = 1080 / 2 - blockH / 2 + lineHeight / 2;
+          for (let li = 0; li < lines.length; li++) {
+            const line = lines[li];
+            const lw = lineWidth(line);
+            const lcx = alignCx(lw, alignW, line, gaps[li], blockCx);
+            const visLw = lw + gaps[li] * Math.max(0, line.split(' ').filter((w) => w !== '').length - 1);
+            lineJustifyGap = gaps[li];
+            STYLE_PAINT.doodle(line, lcx, y, visLw, textFs);
+            y += lineHeight;
+          }
+        } finally {
+          ctx.restore();
+        }
+      } finally {
+        ctx = prevCtx;
+      }
+    } catch {
+      // If painting fails, fall back to the CSS approximation.
+      const span = document.createElement('span');
+      span.className = 'sample-doodle';
       span.textContent = tr('متن شما');
       cv.replaceWith(span);
     }
