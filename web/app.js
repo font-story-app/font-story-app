@@ -68,6 +68,7 @@ const STYLES = [
   { id: 'purplezigzag', label: 'براش بنفش زیگزاگ' },
   { id: 'greenbrush', label: 'براش سبز' },
   { id: 'redgrunge', label: 'گرانج قرمز' },
+  { id: 'olivesplatter', label: 'براش زیتونی پاششی' },
   { id: 'tealmarker', label: 'ماژیک مورب سبزآبی' },
   { id: 'slatescallop', label: 'براش اسلیت موج‌دار' },
   { id: 'neon', label: 'نئون' },
@@ -707,6 +708,22 @@ const STYLE_CONTROLS = {
     { key: 'tealMarkerPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 114, unit: '٪', editable: true },
     { key: 'tealMarkerPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 114, unit: '٪', editable: true },
     { key: 'tealMarkerShadowO', label: 'شدت سایه', type: 'range', min: 0, max: 100, step: 1, def: 52, unit: '٪' },
+    { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
+    { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
+  ],
+  // Olive splatter brush banner (Reza, 2026-11-29 — his
+  // createOliveSplatterBrushBanner code): a seeded canvas texture
+  // (mulberry32 seed 20261201) — a 5-ellipse rotated core, 215 dry
+  // bristles, 13 accent streaks, 125 destination-out grooves and
+  // 132 organic splatters. Same knobs as the other brush bands;
+  // pads 74/74/110/110 (his width 780, aspect 900/450).
+  olivesplatter: [
+    { key: 'oliveSplatterC', label: 'رنگ براش', type: 'color', def: '#51850b' },
+    { key: 'oliveSplatterPadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 150, step: 1, def: 74, unit: '٪', editable: true },
+    { key: 'oliveSplatterPadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 150, step: 1, def: 74, unit: '٪', editable: true },
+    { key: 'oliveSplatterPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 110, unit: '٪', editable: true },
+    { key: 'oliveSplatterPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 110, unit: '٪', editable: true },
+    { key: 'oliveSplatterShadowO', label: 'شدت سایه', type: 'range', min: 0, max: 100, step: 1, def: 52, unit: '٪' },
     { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
     { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
   ],
@@ -3269,6 +3286,31 @@ const STYLE_PAINT = {
     ctx.save();
     ctx.shadowColor = `rgba(0, 0, 0, ${Math.min(1, o + 0.15)})`;
     ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = fs * 0.03;
+    ctx.shadowBlur = fs * 0.05;
+    ctx.fillStyle = fill;
+    drawWords(line, cx, y);
+    ctx.restore();
+  },
+  olivesplatter: (line, cx, y, visLw, fs) => {
+    // His createOliveSplatterBrushBanner textShadow, verbatim:
+    // 0.03em 0.08em 0.14em rgba(0,0,0,shadowOpacity) and
+    // 0.01em 0.03em 0.05em rgba(0,0,0,min(1,shadowOpacity+0.16)).
+    // Unlike the other brush bands, BOTH passes have an X offset.
+    // Two drawWords passes, each wrapped in save/restore.
+    const o = (sp('oliveSplatterShadowO') ?? 52) / 100;
+    const fill = state.colorTouched ? state.color : '#FFFFFF';
+    ctx.save();
+    ctx.shadowColor = `rgba(0, 0, 0, ${o})`;
+    ctx.shadowOffsetX = fs * 0.03;
+    ctx.shadowOffsetY = fs * 0.08;
+    ctx.shadowBlur = fs * 0.14;
+    ctx.fillStyle = fill;
+    drawWords(line, cx, y);
+    ctx.restore();
+    ctx.save();
+    ctx.shadowColor = `rgba(0, 0, 0, ${Math.min(1, o + 0.16)})`;
+    ctx.shadowOffsetX = fs * 0.01;
     ctx.shadowOffsetY = fs * 0.03;
     ctx.shadowBlur = fs * 0.05;
     ctx.fillStyle = fill;
@@ -9308,6 +9350,274 @@ function paintRedGrunge(l, fs) {
   const tex = getRedGrungeTexture(sp('redGrungeC'));
   ctx.drawImage(tex, l.x, l.y, l.w, l.h);
 }
+// Olive splatter brush banner (Reza 2026-11-29 — his
+// createOliveSplatterBrushBanner code): a seeded canvas texture
+// painted once per colour on a 900x450 offscreen canvas (his
+// virtual space), then stretched to the band box. His helpers are
+// ported verbatim as closures: createPRNG (mulberry32, seed
+// 20261201), drawDryBristle (segmented dry-brush hair with edge
+// fade-out and random gaps), drawOrganicSplatter (9-lobed blob +
+// 1-2 satellite drops). The build order is his: (1) 5 overlapping
+// ellipses as a rotated (-0.056 rad) dense core, (2) 215 parallel
+// dry bristles across the whole height, (3) 13 long accent
+// streaks, (4) 125 destination-out grooves in 4 zones,
+// (5) 12 key splatters + 120 scattered splatters. His DPR /
+// ResizeObserver redraw is NOT ported (texture painted once and
+// stretched — the same as the other seeded brush textures).
+const OLIVE_SPLATTER_TEX_W = 900;
+const OLIVE_SPLATTER_TEX_H = 450;
+const oliveSplatterTexCache = new Map();
+function getOliveSplatterTexture(color) {
+  const cached = oliveSplatterTexCache.get(color);
+  if (cached) return cached;
+  const tex = document.createElement('canvas');
+  tex.width = OLIVE_SPLATTER_TEX_W;
+  tex.height = OLIVE_SPLATTER_TEX_H;
+  const ctx = tex.getContext('2d');
+  // His mulberry32 PRNG, verbatim (seed 20261201). The `| 0`
+  // variant is bit-identical to the `>>> 0` variant in the other
+  // brush textures — all ops are 32-bit and the final >>> 0
+  // normalises the result.
+  function createPRNG(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  // One dry-brush hair between two points, split into short
+  // segments with edge fade-out and random gaps — his verbatim.
+  function drawDryBristle(ctx, x1, y1, x2, y2, thickness, baseAlpha, rand, curvature = 0) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 6) return;
+    const steps = Math.max(8, Math.floor(len / 14));
+    ctx.lineCap = 'butt';
+    for (let s = 0; s < steps; s++) {
+      const t0 = s / steps;
+      const t1 = Math.min(1, (s + 1.15) / steps);
+      const midT = (t0 + t1) * 0.5;
+      const edgeDist = Math.min(midT, 1 - midT);
+      const edgeFactor = Math.min(1, edgeDist / 0.22);
+      if (edgeFactor < 0.9 && rand() > edgeFactor * 0.85 + 0.12) continue;
+      const arch0 = Math.sin(t0 * Math.PI) * curvature;
+      const arch1 = Math.sin(t1 * Math.PI) * curvature;
+      const jitterY = (rand() - 0.5) * 1.4;
+      const sx = x1 + dx * t0;
+      const sy = y1 + dy * t0 + arch0 + jitterY;
+      const ex = x1 + dx * t1;
+      const ey = y1 + dy * t1 + arch1 + jitterY;
+      ctx.globalAlpha = Math.max(0.05, Math.min(1, baseAlpha * (0.35 + 0.65 * edgeFactor) * (0.7 + rand() * 0.45)));
+      ctx.lineWidth = Math.max(0.7, thickness * (0.55 + 0.45 * edgeFactor) * (0.8 + rand() * 0.4));
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+    }
+  }
+  // One organic splatter drop (9-lobed blob + 1-2 satellite
+  // drops when r > 5) — his verbatim.
+  function drawOrganicSplatter(ctx, cx, cy, r, alpha, rand) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rand() * Math.PI * 2);
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    const lobes = 9;
+    for (let i = 0; i <= lobes; i++) {
+      const angle = (i / lobes) * Math.PI * 2;
+      const rad = r * (0.72 + rand() * 0.48);
+      const px = Math.cos(angle) * rad;
+      const py = Math.sin(angle) * rad * (0.78 + rand() * 0.34);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    if (r > 5) {
+      const subCount = 1 + Math.floor(rand() * 2);
+      for (let j = 0; j < subCount; j++) {
+        const ang = rand() * Math.PI * 2;
+        const dist = r * (1.1 + rand() * 0.65);
+        const sr = r * (0.18 + rand() * 0.22);
+        ctx.globalAlpha = alpha * (0.65 + rand() * 0.3);
+        ctx.beginPath();
+        ctx.arc(Math.cos(ang) * dist, Math.sin(ang) * dist, sr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  const rand = createPRNG(20261201);
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.save();
+  // 1) Dense, uniform core with a gentle upward slope from left
+  // to right (-3.2 degrees) — 5 overlapping ellipses.
+  ctx.save();
+  ctx.translate(456, 224);
+  ctx.rotate(-0.056);
+  const coreLayers = [
+    { rx: 358, ry: 146, ox: 0, oy: 0, a: 0.96 },
+    { rx: 374, ry: 132, ox: 8, oy: -6, a: 0.72 },
+    { rx: 368, ry: 124, ox: -12, oy: 12, a: 0.68 },
+    { rx: 392, ry: 102, ox: 18, oy: 10, a: 0.52 },
+    { rx: 385, ry: 96, ox: -18, oy: -14, a: 0.48 }
+  ];
+  coreLayers.forEach((l) => {
+    ctx.globalAlpha = l.a;
+    ctx.beginPath();
+    ctx.ellipse(l.ox, l.oy, l.rx, l.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+  // 2) 215 parallel hairs of a wide brush across the whole banner
+  // height, with an upward slope.
+  const slope = -0.058;
+  const totalBristles = 215;
+  for (let i = 0; i < totalBristles; i++) {
+    const normY = i / (totalBristles - 1);
+    const baseY = 24 + normY * 402;
+    const distFromCenter = Math.abs(normY - 0.5) * 2;
+    let leftEdge = 24 + Math.pow(distFromCenter, 1.55) * 62 + (rand() - 0.5) * 52;
+    let rightEdge = 876 - Math.pow(distFromCenter, 1.55) * 58 + (rand() - 0.5) * 56;
+    if (normY < 0.24) {
+      leftEdge = 16 + rand() * 95;
+      rightEdge = 735 + rand() * 115;
+    } else if (normY > 0.78) {
+      leftEdge = 68 + rand() * 140;
+      rightEdge = 795 + rand() * 88;
+    }
+    const yStart = baseY - (leftEdge - 450) * slope;
+    const yEnd = baseY - (rightEdge - 450) * slope;
+    const thickness = 1.6 + (1 - distFromCenter * 0.55) * 4.8 + rand() * 2.2;
+    const alpha = 0.22 + (1 - distFromCenter * 0.65) * 0.68;
+    const curve = (normY < 0.5 ? -1 : 1) * (4 + rand() * 10);
+    drawDryBristle(ctx, leftEdge, yStart, rightEdge, yEnd, thickness, alpha, rand, curve);
+  }
+  // 3) Long, distinct dry-brush streaks on the top and bottom
+  // edges (thin, semi-transparent) and along the right edge.
+  const accentStreaks = [
+    { x1: 18, y1: 68, x2: 740, y2: 18, w: 6.5, a: 0.72, c: -10 },
+    { x1: 12, y1: 88, x2: 780, y2: 34, w: 5.2, a: 0.62, c: -8 },
+    { x1: 42, y1: 52, x2: 680, y2: 14, w: 4.4, a: 0.58, c: -6 },
+    { x1: 8, y1: 124, x2: 310, y2: 96, w: 7.5, a: 0.66, c: -4 },
+    { x1: 18, y1: 158, x2: 260, y2: 138, w: 5.5, a: 0.54, c: -3 },
+    { x1: 185, y1: 416, x2: 830, y2: 368, w: 7.2, a: 0.68, c: 9 },
+    { x1: 260, y1: 430, x2: 805, y2: 386, w: 5.0, a: 0.55, c: 7 },
+    { x1: 410, y1: 438, x2: 755, y2: 404, w: 4.0, a: 0.48, c: 6 },
+    { x1: 660, y1: 82, x2: 878, y2: 74, w: 5.8, a: 0.56, c: 2 },
+    { x1: 680, y1: 146, x2: 886, y2: 132, w: 6.4, a: 0.62, c: 3 },
+    { x1: 675, y1: 238, x2: 892, y2: 224, w: 7.0, a: 0.68, c: 2 },
+    { x1: 665, y1: 316, x2: 884, y2: 300, w: 6.8, a: 0.64, c: 4 },
+    { x1: 685, y1: 360, x2: 888, y2: 344, w: 5.5, a: 0.52, c: 5 }
+  ];
+  accentStreaks.forEach((st) => {
+    drawDryBristle(ctx, st.x1, st.y1, st.x2, st.y2, st.w, st.a, rand, st.c);
+  });
+  // 4) Fine, transparent dry-brush grooves (the background shows
+  // through at the top-left, right and bottom margins).
+  ctx.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 125; i++) {
+    const zone = rand();
+    let x1, x2, y1, y2, w, a;
+    if (zone < 0.34) {
+      x1 = 6 + rand() * 145;
+      x2 = x1 + 48 + rand() * 135;
+      y1 = 42 + rand() * 345;
+      y2 = y1 - (x2 - x1) * slope + (rand() - 0.5) * 6;
+      w = 1.2 + rand() * 4.4;
+      a = 0.32 + rand() * 0.58;
+    } else if (zone < 0.66) {
+      x2 = 894 - rand() * 135;
+      x1 = x2 - (45 + rand() * 125);
+      y1 = 48 + rand() * 340;
+      y2 = y1 - (x2 - x1) * slope + (rand() - 0.5) * 6;
+      w = 1.2 + rand() * 4.2;
+      a = 0.28 + rand() * 0.56;
+    } else if (zone < 0.83) {
+      x1 = 40 + rand() * 620;
+      x2 = x1 + 70 + rand() * 170;
+      y1 = 16 + rand() * 66;
+      y2 = y1 - (x2 - x1) * slope;
+      w = 1.1 + rand() * 3.8;
+      a = 0.35 + rand() * 0.55;
+    } else {
+      x1 = 90 + rand() * 590;
+      x2 = x1 + 65 + rand() * 165;
+      y1 = 364 + rand() * 68;
+      y2 = y1 - (x2 - x1) * slope;
+      w = 1.1 + rand() * 4.0;
+      a = 0.35 + rand() * 0.58;
+    }
+    drawDryBristle(ctx, x1, y1, x2, y2, w, a, rand, (rand() - 0.5) * 5);
+  }
+  // 5) Organic colour drops and splatters at key spots and around
+  // the edges.
+  ctx.globalCompositeOperation = 'source-over';
+  const keySplatters = [
+    { x: 88, y: 38, r: 9.2, a: 0.88 },
+    { x: 78, y: 394, r: 12.0, a: 0.94 },
+    { x: 96, y: 378, r: 6.2, a: 0.86 },
+    { x: 54, y: 344, r: 4.8, a: 0.82 },
+    { x: 24, y: 126, r: 9.0, a: 0.82 },
+    { x: 26, y: 244, r: 6.5, a: 0.78 },
+    { x: 814, y: 382, r: 12.6, a: 0.95 },
+    { x: 794, y: 370, r: 6.4, a: 0.85 },
+    { x: 710, y: 416, r: 5.8, a: 0.88 },
+    { x: 874, y: 100, r: 6.2, a: 0.82 },
+    { x: 866, y: 288, r: 5.5, a: 0.80 },
+    { x: 882, y: 346, r: 4.5, a: 0.78 }
+  ];
+  keySplatters.forEach((s) => drawOrganicSplatter(ctx, s.x, s.y, s.r, s.a, rand));
+  for (let i = 0; i < 120; i++) {
+    const side = rand();
+    let sx, sy;
+    if (side < 0.36) {
+      sx = 8 + rand() * 102;
+      sy = 24 + rand() * 404;
+    } else if (side < 0.72) {
+      sx = 790 + rand() * 102;
+      sy = 24 + rand() * 404;
+    } else if (side < 0.86) {
+      sx = 60 + rand() * 780;
+      sy = 10 + rand() * 54;
+    } else {
+      sx = 60 + rand() * 780;
+      sy = 386 + rand() * 54;
+    }
+    const radius = 1.0 + Math.pow(rand(), 2.4) * 5.8;
+    drawOrganicSplatter(ctx, sx, sy, radius, 0.42 + rand() * 0.54, rand);
+  }
+  ctx.restore();
+  oliveSplatterTexCache.set(color, tex);
+  return tex;
+}
+function oliveSplatterLayout(fs, maxLw, blockH, lineHeight, h, cx) {
+  const padLeft = Math.max(0, (sp('oliveSplatterPadLeft') ?? 110) / 100) * fs;
+  const padRight = Math.max(0, (sp('oliveSplatterPadRight') ?? 110) / 100) * fs;
+  const padX = (padLeft + padRight) / 2;
+  const padTop = Math.max(0, (sp('oliveSplatterPadTop') ?? 74) / 100) * fs;
+  const padBottom = Math.max(0, (sp('oliveSplatterPadBottom') ?? 74) / 100) * fs;
+  const w = Math.min(Math.max(maxLw + padLeft + padRight, 780), 1026);
+  const hh = blockH + padTop + padBottom;
+  const blockShift = (padLeft - padRight) / 2;
+  return {
+    x: cx - w / 2, y: h / 2 - blockH / 2 - padTop, w, h: hh,
+    padX, padLeft, padRight, padTop, padBottom, blockShift,
+  };
+}
+function paintOliveSplatter(l, fs) {
+  // His 900x450 texture, stretched to the band box — the way his
+  // canvas stretches with the wrapper (his code re-renders it at
+  // the wrapper's size; here it is painted once per colour).
+  const tex = getOliveSplatterTexture(sp('oliveSplatterC'));
+  ctx.drawImage(tex, l.x, l.y, l.w, l.h);
+}
 // Teal diagonal marker banner (Reza 2026-11-29 — his
 // createTealDiagonalMarkerBanner code): his ONE main path verbatim
 // (wavy left edge, diagonal marker teeth on top, 5 dry-brush
@@ -9796,6 +10106,7 @@ function draw() {
   const purpleZigzagL = state.style === 'purplezigzag' ? purpleZigzagLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const greenBrushL = state.style === 'greenbrush' ? greenBrushLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const redGrungeL = state.style === 'redgrunge' ? redGrungeLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
+  const oliveSplatterL = state.style === 'olivesplatter' ? oliveSplatterLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const tealMarkerL = state.style === 'tealmarker' ? tealMarkerLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const slateScallopL = state.style === 'slatescallop' ? slateScallopLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   // The quotes frame is a fixed card (see quoteRefLayout): sized from
@@ -9808,7 +10119,7 @@ function draw() {
     const L = quoteFrameLayout(QUOTE_REF_FS, quoteRef.refMaxLw, Math.max(quoteRef.refBlockH, blockH));
     return { L, w: L.bw, h: L.bh, padX: L.framePadX, blockShift: 0, y: h / 2 - L.bh / 2, x: cx - L.bw / 2 };
   })() : null;
-  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || tealMarkerL || slateScallopL || quotesL;
+  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || quotesL;
   // Box styles (squarebox/lightbox/gradline) have no frame layout:
   // their side pads are read here so the text centres in the box's
   // inner width, and the box paint below reuses them.
@@ -9821,7 +10132,7 @@ function draw() {
   // itself stays centred). alignW is maxLw for every other style, so
   // the three call sites below (line anchor, caret, editor) are
   // unchanged for them.
-  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || tealMarkerL || slateScallopL || quotesL;
+  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || quotesL;
   const alignW = bubbleL ? bubbleL.w - (bubbleL.padLeft ?? bubbleL.padX) - (bubbleL.padRight ?? bubbleL.padX) : maxLw;
   lastBlock = {
     cx, cy: frameL ? frameL.y + frameL.h / 2 : h / 2,
@@ -10086,6 +10397,7 @@ function draw() {
   if (purpleZigzagL) paintPurpleZigzag(purpleZigzagL, textFs);
   if (greenBrushL) paintGreenBrush(greenBrushL, textFs);
   if (redGrungeL) paintRedGrunge(redGrungeL, textFs);
+  if (oliveSplatterL) paintOliveSplatter(oliveSplatterL, textFs);
   if (tealMarkerL) paintTealMarker(tealMarkerL, textFs);
   if (slateScallopL) paintSlateScallop(slateScallopL, textFs);
 
@@ -10252,7 +10564,7 @@ function syncEditorLayout(fontSize, lineHeight, blockH, maxLw, shift = 0) {
 function redraw() {
   // Wait for webfonts so the canvas uses the real font, not a fallback.
   if (document.fonts?.load) {
-    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintTealMarkerSamples(); paintSlateScallopSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
+    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintOliveSplatterSamples(); paintTealMarkerSamples(); paintSlateScallopSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
   }
   draw();
   paintStickerSamples();
@@ -10277,6 +10589,7 @@ function redraw() {
   paintPurpleZigzagSamples();
   paintGreenBrushSamples();
   paintRedGrungeSamples();
+  paintOliveSplatterSamples();
   paintTealMarkerSamples();
   paintSlateScallopSamples();
   paintBrushSamples();
@@ -10846,6 +11159,7 @@ function buildStylePicker() {
       if (item.id === 'purplezigzag') return '<canvas class="sample-canvas sample-canvas-purplezigzag" width="190" height="120"></canvas>';
       if (item.id === 'greenbrush') return '<canvas class="sample-canvas sample-canvas-greenbrush" width="190" height="120"></canvas>';
       if (item.id === 'redgrunge') return '<canvas class="sample-canvas sample-canvas-redgrunge" width="190" height="120"></canvas>';
+      if (item.id === 'olivesplatter') return '<canvas class="sample-canvas sample-canvas-olivesplatter" width="190" height="120"></canvas>';
       if (item.id === 'tealmarker') return '<canvas class="sample-canvas sample-canvas-tealmarker" width="190" height="120"></canvas>';
       if (item.id === 'slatescallop') return '<canvas class="sample-canvas sample-canvas-slatescallop" width="190" height="120"></canvas>';
       if (item.id === 'pin') return '<canvas class="sample-canvas sample-canvas-pin" width="190" height="120"></canvas>';
@@ -14951,6 +15265,69 @@ function paintRedGrungeSamples() {
       // If painting fails, fall back to the CSS approximation.
       const span = document.createElement('span');
       span.className = 'sample-redgrunge';
+      span.textContent = tr('متن شما');
+      cv.replaceWith(span);
+    }
+  }
+}
+function paintOliveSplatterSamples() {
+  for (const cv of document.querySelectorAll('#stylePicker canvas.sample-canvas-olivesplatter')) {
+    try {
+      const sctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      sctx.clearRect(0, 0, W, H);
+      const prevCtx = ctx;
+      ctx = sctx;
+      try {
+        ctx.textBaseline = 'middle';
+        // The sample text, laid out exactly like draw() does it: the
+        // band scales with the rail, like the body text.
+        const textFs = state.size;
+        ctx.font = `${state.weight} ${textFs}px ${fontFamily()}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${state.letterSpacing}px`;
+        const lineRanges = wrapLineRanges(tr('متن شما'), 1080 - 160);
+        const lines = lineRanges.map((r) => r.text);
+        const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
+        const blockH = lines.length * lineHeight;
+        const maxLw = Math.max(0, ...lines.map((l) => lineWidth(l)));
+        const gaps = lineRanges.map((lr, li) => justifyGap(lines[li], lineWidth(lines[li]), maxLw));
+        const oliveSplatterL = oliveSplatterLayout(textFs, maxLw, blockH, lineHeight, 1080, 540);
+        const blockCx = 540 + oliveSplatterL.blockShift;
+        // The sample's text aligns inside the band too (same alignW
+        // rule as draw()).
+        const alignW = oliveSplatterL.w - oliveSplatterL.padLeft - oliveSplatterL.padRight;
+        // Fit the whole band INTO the sample canvas, centred, keeping
+        // the aspect — a uniform scale, so nothing is squashed. The
+        // band has no offset shadow copy, so the fit counts only the
+        // band itself.
+        const s = Math.min(W / oliveSplatterL.w, H / oliveSplatterL.h);
+        const cardCx = oliveSplatterL.x + oliveSplatterL.w / 2, cardCy = oliveSplatterL.y + oliveSplatterL.h / 2;
+        ctx.save();
+        try {
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(s, s);
+          ctx.translate(-cardCx, -cardCy);
+          paintOliveSplatter(oliveSplatterL, textFs);
+          let y = 1080 / 2 - blockH / 2 + lineHeight / 2;
+          for (let li = 0; li < lines.length; li++) {
+            const line = lines[li];
+            const lw = lineWidth(line);
+            const lcx = alignCx(lw, alignW, line, gaps[li], blockCx);
+            const visLw = lw + gaps[li] * Math.max(0, line.split(' ').filter((w) => w !== '').length - 1);
+            lineJustifyGap = gaps[li];
+            STYLE_PAINT.olivesplatter(line, lcx, y, visLw, textFs);
+            y += lineHeight;
+          }
+        } finally {
+          ctx.restore();
+        }
+      } finally {
+        ctx = prevCtx;
+      }
+    } catch {
+      // If painting fails, fall back to the CSS approximation.
+      const span = document.createElement('span');
+      span.className = 'sample-olivesplatter';
       span.textContent = tr('متن شما');
       cv.replaceWith(span);
     }

@@ -598,6 +598,9 @@ body.editing .sheet, body.editing .tabbar { display: none; }
 .pick-card .sample canvas.sample-canvas-redgrunge {
   height: 60px;
 }
+.pick-card .sample canvas.sample-canvas-olivesplatter {
+  height: 60px;
+}
 .pick-card .sample canvas.sample-canvas-tealmarker {
   height: 60px;
 }
@@ -786,6 +789,7 @@ body.editing .sheet, body.editing .tabbar { display: none; }
 .sample-purplezigzag { background: #6b32b8; color: #fff; border-radius: 4px; padding: 0 10px; }
 .sample-greenbrush { background: #1d5939; color: #fff; border-radius: 4px; padding: 0 10px; }
 .sample-redgrunge { background: #b51217; color: #fff; border-radius: 4px; padding: 0 10px; }
+.sample-olivesplatter { background: #51850b; color: #fff; border-radius: 4px; padding: 0 10px; }
 .sample-tealmarker { background: #6da89b; color: #fff; border-radius: 4px; padding: 0 10px; }
 .sample-slatescallop { background: #3d5c6e; color: #fff; border-radius: 4px; padding: 0 10px; }
 /* Dry-brush preview fallback (used only if the canvas paint fails). */
