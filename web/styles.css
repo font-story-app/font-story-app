@@ -1117,3 +1117,36 @@ input[type="color"].style-color-input::-moz-color-swatch { border: none; border-
   text-overflow: ellipsis;
 }
 .toast[hidden] { display: none; }
+
+/* Motion (Reza, 2026-11-29): the app felt dry, so picks bounce in
+   and the chrome answers every tap. CSS-first; the JS only replays
+   the preview bounce on style/font/background picks. */
+@keyframes animate__bounceIn {
+  from, 20%, 40%, 60%, 80%, to { animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); }
+  0% { opacity: 0; transform: scale3d(0.3, 0.3, 0.3); }
+  20% { transform: scale3d(1.1, 1.1, 1.1); }
+  40% { transform: scale3d(0.9, 0.9, 0.9); }
+  60% { opacity: 1; transform: scale3d(1.03, 1.03, 1.03); }
+  80% { transform: scale3d(0.97, 0.97, 0.97); }
+  to { opacity: 1; transform: scale3d(1, 1, 1); }
+}
+/* Fast, like Reza asked (Animate.css's default bounceIn is 1s). */
+.animate__bounceIn { animation-name: animate__bounceIn; animation-duration: .45s; animation-fill-mode: both; }
+/* One-time fade for the preview area on load (on the wrapper, so it
+   never fights the bounce on the canvas itself). */
+@keyframes stageIn { from { opacity: 0; } to { opacity: 1; } }
+.canvas-wrap { animation: stageIn .4s ease both; }
+/* Tab panels fade/slide in each time they open (the hidden toggle
+   restarts the animation). */
+@keyframes panelIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.sheet-panel:not([hidden]) { animation: panelIn .25s ease both; }
+/* The toast slides up each time it appears (keeps its -50% centring). */
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.toast:not([hidden]) { animation: toastIn .25s ease both; }
+/* Press feedback on every tappable card, swatch and round button. */
+.pick-card, .swatch, .round-btn, .tab, .settings-tab { transition: transform .12s ease; }
+.pick-card:active, .swatch:active, .round-btn:active, .tab:active, .settings-tab:active { transform: scale(.93); }
+@media (prefers-reduced-motion: reduce) {
+  .animate__bounceIn, .canvas-wrap, .sheet-panel:not([hidden]), .toast:not([hidden]) { animation: none !important; }
+  .pick-card, .swatch, .round-btn, .tab, .settings-tab { transition: none; }
+}
