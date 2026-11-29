@@ -67,6 +67,8 @@ const STYLES = [
   { id: 'redbrush', label: 'براش قرمز' },
   { id: 'purplezigzag', label: 'براش بنفش زیگزاگ' },
   { id: 'greenbrush', label: 'براش سبز' },
+  { id: 'redgrunge', label: 'گرانج قرمز' },
+  { id: 'slatescallop', label: 'براش اسلیت موج‌دار' },
   { id: 'neon', label: 'نئون' },
   { id: 'glassoutline', label: 'شیشه دورخط' },
   { id: 'layeredgold', label: 'طلایی چندلایه' },
@@ -651,6 +653,41 @@ const STYLE_CONTROLS = {
     { key: 'greenBrushPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 110, unit: '٪', editable: true },
     { key: 'greenBrushPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 110, unit: '٪', editable: true },
     { key: 'greenBrushShadowO', label: 'شدت سایه', type: 'range', min: 0, max: 100, step: 1, def: 52, unit: '٪' },
+    { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
+    { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
+  ],
+  // Red grunge banner (Reza, 2026-11-29 — his createRedGrungeBanner
+  // code): a sponge/grunge texture — a wobbly solid body with dense
+  // irregular speckles on all four edges, reinforced corners, and
+  // destination-out pores so the background shows through the rough
+  // edges. Same knobs as the other brush bands; pads 82/82/110/110
+  // (his vertical padding 52-88 is deeper than green's 44-76).
+  // NOTE: his function default is shadowOpacity 0.55 (the usage
+  // example passes 0.52 — the function's own default wins).
+  redgrunge: [
+    { key: 'redGrungeC', label: 'رنگ براش', type: 'color', def: '#b51217' },
+    { key: 'redGrungePadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 150, step: 1, def: 82, unit: '٪', editable: true },
+    { key: 'redGrungePadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 150, step: 1, def: 82, unit: '٪', editable: true },
+    { key: 'redGrungePadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 110, unit: '٪', editable: true },
+    { key: 'redGrungePadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 110, unit: '٪', editable: true },
+    { key: 'redGrungeShadowO', label: 'شدت سایه', type: 'range', min: 0, max: 100, step: 1, def: 55, unit: '٪' },
+    { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
+    { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
+  ],
+  // Slate scallop brush banner (Reza, 2026-11-29 — his
+  // createSlateScallopBrushBanner code): a wavy/scalloped body —
+  // one closed bezier path with four rounded bumps on each side —
+  // with diagonal destination-out distress scratches clipped
+  // inside the body (the centre behind the text stays clean).
+  // Same knobs as the other brush bands; pads 82/82/120/120
+  // (his width 700, horizontal padding 64-120).
+  slatescallop: [
+    { key: 'slateScallopC', label: 'رنگ براش', type: 'color', def: '#3d5c6e' },
+    { key: 'slateScallopPadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 150, step: 1, def: 82, unit: '٪', editable: true },
+    { key: 'slateScallopPadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 150, step: 1, def: 82, unit: '٪', editable: true },
+    { key: 'slateScallopPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 120, unit: '٪', editable: true },
+    { key: 'slateScallopPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 120, unit: '٪', editable: true },
+    { key: 'slateScallopShadowO', label: 'شدت سایه', type: 'range', min: 0, max: 100, step: 1, def: 52, unit: '٪' },
     { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
     { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
   ],
@@ -3125,6 +3162,57 @@ const STYLE_PAINT = {
     // 0 0.03em 0.05em rgba(0,0,0,min(1,shadowOpacity+0.15)).
     // Two drawWords passes, each wrapped in save/restore.
     const o = (sp('greenBrushShadowO') ?? 52) / 100;
+    const fill = state.colorTouched ? state.color : '#FFFFFF';
+    ctx.save();
+    ctx.shadowColor = `rgba(0, 0, 0, ${o})`;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = fs * 0.08;
+    ctx.shadowBlur = fs * 0.14;
+    ctx.fillStyle = fill;
+    drawWords(line, cx, y);
+    ctx.restore();
+    ctx.save();
+    ctx.shadowColor = `rgba(0, 0, 0, ${Math.min(1, o + 0.15)})`;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = fs * 0.03;
+    ctx.shadowBlur = fs * 0.05;
+    ctx.fillStyle = fill;
+    drawWords(line, cx, y);
+    ctx.restore();
+  },
+  redgrunge: (line, cx, y, visLw, fs) => {
+    // Same two-layer black text-shadow as the other brush bands
+    // (his createRedGrungeBanner textShadow is identical):
+    // 0 0.08em 0.14em rgba(0,0,0,shadowOpacity) and
+    // 0 0.03em 0.05em rgba(0,0,0,min(1,shadowOpacity+0.15)).
+    // Two drawWords passes, each wrapped in save/restore.
+    // His function default is 0.55 (not 0.52 like the other bands).
+    const o = (sp('redGrungeShadowO') ?? 55) / 100;
+    const fill = state.colorTouched ? state.color : '#FFFFFF';
+    ctx.save();
+    ctx.shadowColor = `rgba(0, 0, 0, ${o})`;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = fs * 0.08;
+    ctx.shadowBlur = fs * 0.14;
+    ctx.fillStyle = fill;
+    drawWords(line, cx, y);
+    ctx.restore();
+    ctx.save();
+    ctx.shadowColor = `rgba(0, 0, 0, ${Math.min(1, o + 0.15)})`;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = fs * 0.03;
+    ctx.shadowBlur = fs * 0.05;
+    ctx.fillStyle = fill;
+    drawWords(line, cx, y);
+    ctx.restore();
+  },
+  slatescallop: (line, cx, y, visLw, fs) => {
+    // Same two-layer black text-shadow as the other brush bands
+    // (his createSlateScallopBrushBanner textShadow is identical):
+    // 0 0.08em 0.14em rgba(0,0,0,shadowOpacity) and
+    // 0 0.03em 0.05em rgba(0,0,0,min(1,shadowOpacity+0.15)).
+    // Two drawWords passes, each wrapped in save/restore.
+    const o = (sp('slateScallopShadowO') ?? 52) / 100;
     const fill = state.colorTouched ? state.color : '#FFFFFF';
     ctx.save();
     ctx.shadowColor = `rgba(0, 0, 0, ${o})`;
@@ -8528,6 +8616,286 @@ function getPurpleZigzagTexture(brushColor) {
   return tex;
 }
 
+// Red grunge banner (Reza 2026-11-29 — his createRedGrungeBanner
+// code): a 900x450 canvas with a sponge/grunge texture. His
+// mulberry32-style PRNG (seed 973188) keeps the texture identical
+// on every redraw. Same offscreen pattern as bluebrush/redbrush/
+// purplezigzag: painted once per colour and drawImage'd stretched
+// to the band box. His code draws responsively (reads the wrapper
+// rect, DPR, ResizeObserver) and scales to the fixed 900x450
+// virtual space — with a 900x450 offscreen canvas that scale is
+// exactly 1, so it is omitted here.
+const RED_GRUNGE_TEX_W = 900;
+const RED_GRUNGE_TEX_H = 450;
+const redGrungeTexCache = new Map();
+function getRedGrungeTexture(brushColor) {
+  const key = brushColor;
+  let tex = redGrungeTexCache.get(key);
+  if (tex) return tex;
+  tex = document.createElement('canvas');
+  tex.width = RED_GRUNGE_TEX_W;
+  tex.height = RED_GRUNGE_TEX_H;
+  const tctx = tex.getContext('2d');
+  const V_W = RED_GRUNGE_TEX_W, V_H = RED_GRUNGE_TEX_H;
+  // His mulberry32-style seeded PRNG, verbatim.
+  function createRng(seed) {
+    let s = seed >>> 0;
+    return function () {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  // His irregular-speck helper, verbatim: a rough 5-7 sided blob.
+  function drawIrregularSpeck(ctx, cx, cy, rx, ry, rng) {
+    const sides = 5 + Math.floor(rng() * 3);
+    ctx.beginPath();
+    for (let i = 0; i < sides; i++) {
+      const angle = (i / sides) * Math.PI * 2 + (rng() - 0.5) * 0.45;
+      const rScale = 0.65 + rng() * 0.55;
+      const px = cx + Math.cos(angle) * rx * rScale;
+      const py = cy + Math.sin(angle) * ry * rScale;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+  const rng = createRng(973188);
+  const padX = 54;
+  const padY = 46;
+  const left = padX;
+  const right = V_W - padX;
+  const top = padY;
+  const bottom = V_H - padY;
+  tctx.fillStyle = brushColor;
+  // 1) Solid central body with slightly wavy, non-geometric edges.
+  const step = 12;
+  tctx.beginPath();
+  for (let x = left + 18; x <= right - 18; x += step) {
+    const y = top + (rng() - 0.5) * 14 + Math.sin(x * 0.012) * 3;
+    if (x === left + 18) tctx.moveTo(x, y);
+    else tctx.lineTo(x, y);
+  }
+  for (let y = top + 18; y <= bottom - 18; y += step) {
+    const x = right + (rng() - 0.5) * 16 + Math.cos(y * 0.018) * 3;
+    tctx.lineTo(x, y);
+  }
+  for (let x = right - 18; x >= left + 18; x -= step) {
+    const y = bottom + (rng() - 0.5) * 14 + Math.sin(x * 0.015) * 3;
+    tctx.lineTo(x, y);
+  }
+  for (let y = bottom - 18; y >= top + 18; y -= step) {
+    const x = left + (rng() - 0.5) * 16 + Math.cos(y * 0.016) * 3;
+    tctx.lineTo(x, y);
+  }
+  tctx.closePath();
+  tctx.fill();
+  // 2) Dense sponge/grain texture on all four outer edges.
+  function scatterEdge(x1, y1, x2, y2, nx, ny, count) {
+    for (let i = 0; i < count; i++) {
+      const t = rng();
+      const bx = x1 + (x2 - x1) * t;
+      const by = y1 + (y2 - y1) * t;
+      const spreadOut = Math.pow(rng(), 1.8) * 26 - 6;
+      const jitterAlong = (rng() - 0.5) * 10;
+      const cx = bx + nx * spreadOut + (-ny) * jitterAlong;
+      const cy = by + ny * spreadOut + nx * jitterAlong;
+      const outRatio = Math.max(0, spreadOut / 26);
+      const sizeBase = (1 - outRatio * 0.65) * (3 + rng() * 7.5);
+      const rx = sizeBase * (0.7 + rng() * 0.8);
+      const ry = sizeBase * (0.7 + rng() * 0.8);
+      tctx.globalAlpha = 0.72 + rng() * 0.28;
+      drawIrregularSpeck(tctx, cx, cy, rx, ry, rng);
+      if (rng() > 0.55) {
+        const dotOut = spreadOut + 4 + rng() * 10;
+        const dx = bx + nx * dotOut + (rng() - 0.5) * 14;
+        const dy = by + ny * dotOut + (rng() - 0.5) * 14;
+        const dr = 1.2 + rng() * 2.6;
+        tctx.globalAlpha = 0.55 + rng() * 0.4;
+        drawIrregularSpeck(tctx, dx, dy, dr, dr * (0.7 + rng() * 0.6), rng);
+      }
+    }
+  }
+  scatterEdge(left + 10, top, right - 10, top, 0, -1, 270);
+  scatterEdge(left + 10, bottom, right - 10, bottom, 0, 1, 270);
+  scatterEdge(left, top + 10, left, bottom - 10, -1, 0, 175);
+  scatterEdge(right, top + 10, right, bottom - 10, 1, 0, 175);
+  // Reinforced rough texture in the four corners.
+  const corners = [
+    { x: left + 12, y: top + 12, nx: -0.7, ny: -0.7 },
+    { x: right - 12, y: top + 12, nx: 0.7, ny: -0.7 },
+    { x: left + 12, y: bottom - 12, nx: -0.7, ny: 0.7 },
+    { x: right - 12, y: bottom - 12, nx: 0.7, ny: 0.7 }
+  ];
+  corners.forEach((c) => {
+    for (let i = 0; i < 38; i++) {
+      const dist = Math.pow(rng(), 1.5) * 22;
+      const ang = Math.atan2(c.ny, c.nx) + (rng() - 0.5) * 1.9;
+      const cx = c.x + Math.cos(ang) * dist;
+      const cy = c.y + Math.sin(ang) * dist;
+      const r = 2 + rng() * 6.5;
+      tctx.globalAlpha = 0.7 + rng() * 0.3;
+      drawIrregularSpeck(tctx, cx, cy, r, r * (0.75 + rng() * 0.5), rng);
+    }
+  });
+  // 3) Tiny transparent pores along the edges (the background
+  // shows through the rough texture; the centre stays solid).
+  tctx.globalCompositeOperation = 'destination-out';
+  function carveEdgePores(x1, y1, x2, y2, inX, inY, count) {
+    for (let i = 0; i < count; i++) {
+      const t = rng();
+      const bx = x1 + (x2 - x1) * t;
+      const by = y1 + (y2 - y1) * t;
+      const depth = Math.pow(rng(), 1.9) * 24 - 4;
+      const cx = bx + inX * depth;
+      const cy = by + inY * depth;
+      const r = 1.4 + rng() * 4.2 * (1 - Math.max(0, depth) / 28);
+      tctx.globalAlpha = 0.65 + rng() * 0.35;
+      drawIrregularSpeck(tctx, cx, cy, r * (0.8 + rng() * 0.6), r * (0.8 + rng() * 0.6), rng);
+    }
+  }
+  carveEdgePores(left + 12, top, right - 12, top, 0, 1, 165);
+  carveEdgePores(left + 12, bottom, right - 12, bottom, 0, -1, 165);
+  carveEdgePores(left, top + 12, left, bottom - 12, 1, 0, 115);
+  carveEdgePores(right, top + 12, right, bottom - 12, -1, 0, 115);
+  tctx.globalCompositeOperation = 'source-over';
+  tctx.globalAlpha = 1;
+  redGrungeTexCache.set(key, tex);
+  return tex;
+}
+
+// Slate scallop brush banner (Reza 2026-11-29 — his
+// createSlateScallopBrushBanner code): a 900x450 canvas with a
+// wavy/scalloped body — one closed bezier path with four rounded
+// bumps on each side — plus diagonal destination-out distress
+// scratches clipped inside the body (the centre behind the text
+// stays clean). His mulberry32-style PRNG (seed 812706) keeps the
+// texture identical on every redraw. Same offscreen pattern as the
+// other brush bands: painted once per colour and drawImage'd
+// stretched to the band box. His code draws responsively (reads the
+// wrapper rect, DPR, ResizeObserver) and scales to the fixed
+// 900x450 virtual space — with a 900x450 offscreen canvas that
+// scale is exactly 1, so it is omitted here.
+const SLATE_SCALLOP_TEX_W = 900;
+const SLATE_SCALLOP_TEX_H = 450;
+const slateScallopTexCache = new Map();
+function getSlateScallopTexture(brushColor) {
+  const key = brushColor;
+  let tex = slateScallopTexCache.get(key);
+  if (tex) return tex;
+  tex = document.createElement('canvas');
+  tex.width = SLATE_SCALLOP_TEX_W;
+  tex.height = SLATE_SCALLOP_TEX_H;
+  const tctx = tex.getContext('2d');
+  const V_W = SLATE_SCALLOP_TEX_W, V_H = SLATE_SCALLOP_TEX_H;
+  // His mulberry32-style seeded PRNG, verbatim (same as redgrunge).
+  function createRng(seed) {
+    let s = seed >>> 0;
+    return function () {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  // His distress-mark helper, verbatim: a small irregular streak.
+  function drawDistressMark(ctx, cx, cy, len, thick, angle, rng) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    const halfL = len * 0.5;
+    const halfT = thick * 0.5;
+    ctx.moveTo(-halfL, (rng() - 0.5) * halfT);
+    ctx.quadraticCurveTo(
+      -halfL * 0.2,
+      -halfT * (0.8 + rng() * 0.8),
+      halfL * 0.4,
+      -halfT * (0.4 + rng() * 0.6)
+    );
+    ctx.lineTo(halfL, (rng() - 0.5) * halfT);
+    ctx.quadraticCurveTo(
+      halfL * 0.1,
+      halfT * (0.8 + rng() * 0.8),
+      -halfL * 0.5,
+      halfT * (0.4 + rng() * 0.6)
+    );
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  const rng = createRng(812706);
+  // 1) The scalloped body: one closed bezier path — a nearly flat
+  // top edge, four rounded bumps on the right side, a nearly flat
+  // bottom edge, four asymmetric bumps on the left side.
+  tctx.beginPath();
+  tctx.moveTo(138, 56);
+  tctx.bezierCurveTo(320, 52, 560, 50, 736, 56);
+  tctx.bezierCurveTo(778, 58, 792, 84, 782, 108);
+  tctx.bezierCurveTo(816, 122, 822, 174, 778, 192);
+  tctx.bezierCurveTo(768, 198, 772, 212, 784, 224);
+  tctx.bezierCurveTo(834, 248, 838, 314, 786, 336);
+  tctx.bezierCurveTo(792, 366, 768, 392, 718, 394);
+  tctx.bezierCurveTo(540, 398, 330, 396, 134, 392);
+  tctx.bezierCurveTo(86, 390, 74, 362, 82, 334);
+  tctx.bezierCurveTo(34, 314, 34, 246, 86, 224);
+  tctx.bezierCurveTo(76, 206, 78, 194, 86, 186);
+  tctx.bezierCurveTo(42, 168, 44, 114, 92, 102);
+  tctx.bezierCurveTo(84, 76, 102, 57, 138, 56);
+  tctx.closePath();
+  tctx.fillStyle = brushColor;
+  tctx.fill();
+  // 2) Distress scratches, clipped to the body (destination-out,
+  // so the background shows through; the centre stays clean).
+  tctx.save();
+  tctx.clip();
+  tctx.globalCompositeOperation = 'destination-out';
+  tctx.fillStyle = '#000000';
+  function scatterDistressCluster(cx, cy, spreadX, spreadY, count, baseAngle) {
+    for (let i = 0; i < count; i++) {
+      const px = cx + (rng() - 0.5) * spreadX;
+      const py = cy + (rng() - 0.5) * spreadY;
+      const isStreak = rng() > 0.45;
+      const len = isStreak ? (8 + rng() * 24) : (2.5 + rng() * 6.5);
+      const thick = isStreak ? (1.4 + rng() * 3.8) : (2 + rng() * 4.5);
+      const angle = baseAngle + (rng() - 0.5) * 0.55;
+      tctx.globalAlpha = 0.75 + rng() * 0.25;
+      drawDistressMark(tctx, px, py, len, thick, angle, rng);
+    }
+  }
+  // The main scratch angle: diagonal, top-right to bottom-left (~-48°).
+  const mainAngle = -0.85;
+  scatterDistressCluster(145, 118, 95, 78, 34, mainAngle);
+  scatterDistressCluster(118, 185, 85, 72, 26, mainAngle);
+  scatterDistressCluster(132, 295, 105, 85, 38, mainAngle);
+  scatterDistressCluster(165, 355, 110, 58, 32, mainAngle);
+  scatterDistressCluster(718, 108, 105, 75, 38, mainAngle);
+  scatterDistressCluster(748, 175, 88, 72, 28, mainAngle);
+  scatterDistressCluster(735, 290, 100, 88, 36, mainAngle);
+  scatterDistressCluster(695, 352, 110, 62, 32, mainAngle);
+  scatterDistressCluster(290, 74, 150, 32, 18, mainAngle);
+  scatterDistressCluster(565, 74, 150, 32, 18, mainAngle);
+  scatterDistressCluster(310, 376, 160, 34, 18, mainAngle);
+  scatterDistressCluster(545, 376, 160, 34, 18, mainAngle);
+  for (let i = 0; i < 36; i++) {
+    const side = rng() > 0.5 ? 1 : 0;
+    const px = side ? (635 + rng() * 145) : (85 + rng() * 145);
+    const py = 75 + rng() * 295;
+    const r = 1.6 + rng() * 3.4;
+    tctx.globalAlpha = 0.7 + rng() * 0.3;
+    drawDistressMark(tctx, px, py, r * 2.2, r, mainAngle + (rng() - 0.5) * 1.2, rng);
+  }
+  tctx.restore();
+  tctx.globalCompositeOperation = 'source-over';
+  tctx.globalAlpha = 1;
+  slateScallopTexCache.set(key, tex);
+  return tex;
+}
+
+
+
 
 
 // Realistic pushpin (Reza 2026-11-23 — his createRealisticPushpin /
@@ -8874,6 +9242,48 @@ function paintGreenBrush(l, fs) {
   ctx.fill(new Path2D(GREEN_BRUSH_STREAK));
   ctx.fill(new Path2D(GREEN_BRUSH_BRIDGE));
   ctx.restore();
+}
+function redGrungeLayout(fs, maxLw, blockH, lineHeight, h, cx) {
+  const padLeft = Math.max(0, (sp('redGrungePadLeft') ?? 110) / 100) * fs;
+  const padRight = Math.max(0, (sp('redGrungePadRight') ?? 110) / 100) * fs;
+  const padX = (padLeft + padRight) / 2;
+  const padTop = Math.max(0, (sp('redGrungePadTop') ?? 82) / 100) * fs;
+  const padBottom = Math.max(0, (sp('redGrungePadBottom') ?? 82) / 100) * fs;
+  const w = Math.min(Math.max(maxLw + padLeft + padRight, 680), 1026);
+  const hh = blockH + padTop + padBottom;
+  const blockShift = (padLeft - padRight) / 2;
+  return {
+    x: cx - w / 2, y: h / 2 - blockH / 2 - padTop, w, h: hh,
+    padX, padLeft, padRight, padTop, padBottom, blockShift,
+  };
+}
+function paintRedGrunge(l, fs) {
+  // His 900x450 texture, stretched to the band box — the way his
+  // canvas stretches with the wrapper (his code re-renders it at
+  // the wrapper's size; here it is painted once per colour).
+  const tex = getRedGrungeTexture(sp('redGrungeC'));
+  ctx.drawImage(tex, l.x, l.y, l.w, l.h);
+}
+function slateScallopLayout(fs, maxLw, blockH, lineHeight, h, cx) {
+  const padLeft = Math.max(0, (sp('slateScallopPadLeft') ?? 120) / 100) * fs;
+  const padRight = Math.max(0, (sp('slateScallopPadRight') ?? 120) / 100) * fs;
+  const padX = (padLeft + padRight) / 2;
+  const padTop = Math.max(0, (sp('slateScallopPadTop') ?? 82) / 100) * fs;
+  const padBottom = Math.max(0, (sp('slateScallopPadBottom') ?? 82) / 100) * fs;
+  const w = Math.min(Math.max(maxLw + padLeft + padRight, 700), 1026);
+  const hh = blockH + padTop + padBottom;
+  const blockShift = (padLeft - padRight) / 2;
+  return {
+    x: cx - w / 2, y: h / 2 - blockH / 2 - padTop, w, h: hh,
+    padX, padLeft, padRight, padTop, padBottom, blockShift,
+  };
+}
+function paintSlateScallop(l, fs) {
+  // His 900x450 texture, stretched to the band box — the way his
+  // canvas stretches with the wrapper (his code re-renders it at
+  // the wrapper's size; here it is painted once per colour).
+  const tex = getSlateScallopTexture(sp('slateScallopC'));
+  ctx.drawImage(tex, l.x, l.y, l.w, l.h);
 }
 
 // The quotes frame layout (Reza 2026-11-23 — his createQuoteFrameStyle
@@ -9289,6 +9699,8 @@ function draw() {
   const redBrushL = state.style === 'redbrush' ? redBrushLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const purpleZigzagL = state.style === 'purplezigzag' ? purpleZigzagLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const greenBrushL = state.style === 'greenbrush' ? greenBrushLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
+  const redGrungeL = state.style === 'redgrunge' ? redGrungeLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
+  const slateScallopL = state.style === 'slatescallop' ? slateScallopLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   // The quotes frame is a fixed card (see quoteRefLayout): sized from
   // the reference text width and the taller of the reference / current
   // block height, so the sliders never move it — only the text inside
@@ -9299,7 +9711,7 @@ function draw() {
     const L = quoteFrameLayout(QUOTE_REF_FS, quoteRef.refMaxLw, Math.max(quoteRef.refBlockH, blockH));
     return { L, w: L.bw, h: L.bh, padX: L.framePadX, blockShift: 0, y: h / 2 - L.bh / 2, x: cx - L.bw / 2 };
   })() : null;
-  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || quotesL;
+  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || slateScallopL || quotesL;
   // Box styles (squarebox/lightbox/gradline) have no frame layout:
   // their side pads are read here so the text centres in the box's
   // inner width, and the box paint below reuses them.
@@ -9312,7 +9724,7 @@ function draw() {
   // itself stays centred). alignW is maxLw for every other style, so
   // the three call sites below (line anchor, caret, editor) are
   // unchanged for them.
-  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || quotesL;
+  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || slateScallopL || quotesL;
   const alignW = bubbleL ? bubbleL.w - (bubbleL.padLeft ?? bubbleL.padX) - (bubbleL.padRight ?? bubbleL.padX) : maxLw;
   lastBlock = {
     cx, cy: frameL ? frameL.y + frameL.h / 2 : h / 2,
@@ -9576,6 +9988,8 @@ function draw() {
   if (redBrushL) paintRedBrush(redBrushL, textFs);
   if (purpleZigzagL) paintPurpleZigzag(purpleZigzagL, textFs);
   if (greenBrushL) paintGreenBrush(greenBrushL, textFs);
+  if (redGrungeL) paintRedGrunge(redGrungeL, textFs);
+  if (slateScallopL) paintSlateScallop(slateScallopL, textFs);
 
   // Re-assert the text font state before painting the lines: the card
   // paints above may change ctx.font for their chrome (the glass
@@ -9740,7 +10154,7 @@ function syncEditorLayout(fontSize, lineHeight, blockH, maxLw, shift = 0) {
 function redraw() {
   // Wait for webfonts so the canvas uses the real font, not a fallback.
   if (document.fonts?.load) {
-    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
+    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintSlateScallopSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
   }
   draw();
   paintStickerSamples();
@@ -9764,6 +10178,8 @@ function redraw() {
   paintRedBrushSamples();
   paintPurpleZigzagSamples();
   paintGreenBrushSamples();
+  paintRedGrungeSamples();
+  paintSlateScallopSamples();
   paintBrushSamples();
   paintQuotesSamples();
   paintPinSamples();
@@ -10330,6 +10746,8 @@ function buildStylePicker() {
       if (item.id === 'redbrush') return '<canvas class="sample-canvas sample-canvas-redbrush" width="190" height="120"></canvas>';
       if (item.id === 'purplezigzag') return '<canvas class="sample-canvas sample-canvas-purplezigzag" width="190" height="120"></canvas>';
       if (item.id === 'greenbrush') return '<canvas class="sample-canvas sample-canvas-greenbrush" width="190" height="120"></canvas>';
+      if (item.id === 'redgrunge') return '<canvas class="sample-canvas sample-canvas-redgrunge" width="190" height="120"></canvas>';
+      if (item.id === 'slatescallop') return '<canvas class="sample-canvas sample-canvas-slatescallop" width="190" height="120"></canvas>';
       if (item.id === 'pin') return '<canvas class="sample-canvas sample-canvas-pin" width="190" height="120"></canvas>';
       if (item.id === 'music') return '<canvas class="sample-canvas sample-canvas-music" width="190" height="120"></canvas>';
       if (item.id === 'frame') return '<canvas class="sample-canvas sample-canvas-frame" width="190" height="120"></canvas>';
@@ -14370,6 +14788,132 @@ function paintGreenBrushSamples() {
       // If painting fails, fall back to the CSS approximation.
       const span = document.createElement('span');
       span.className = 'sample-greenbrush';
+      span.textContent = tr('متن شما');
+      cv.replaceWith(span);
+    }
+  }
+}
+function paintRedGrungeSamples() {
+  for (const cv of document.querySelectorAll('#stylePicker canvas.sample-canvas-redgrunge')) {
+    try {
+      const sctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      sctx.clearRect(0, 0, W, H);
+      const prevCtx = ctx;
+      ctx = sctx;
+      try {
+        ctx.textBaseline = 'middle';
+        // The sample text, laid out exactly like draw() does it: the
+        // band scales with the rail, like the body text.
+        const textFs = state.size;
+        ctx.font = `${state.weight} ${textFs}px ${fontFamily()}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${state.letterSpacing}px`;
+        const lineRanges = wrapLineRanges(tr('متن شما'), 1080 - 160);
+        const lines = lineRanges.map((r) => r.text);
+        const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
+        const blockH = lines.length * lineHeight;
+        const maxLw = Math.max(0, ...lines.map((l) => lineWidth(l)));
+        const gaps = lineRanges.map((lr, li) => justifyGap(lines[li], lineWidth(lines[li]), maxLw));
+        const redGrungeL = redGrungeLayout(textFs, maxLw, blockH, lineHeight, 1080, 540);
+        const blockCx = 540 + redGrungeL.blockShift;
+        // The sample's text aligns inside the band too (same alignW
+        // rule as draw()).
+        const alignW = redGrungeL.w - redGrungeL.padLeft - redGrungeL.padRight;
+        // Fit the whole band INTO the sample canvas, centred, keeping
+        // the aspect — a uniform scale, so nothing is squashed. The
+        // band has no offset shadow copy, so the fit counts only the
+        // band itself.
+        const s = Math.min(W / redGrungeL.w, H / redGrungeL.h);
+        const cardCx = redGrungeL.x + redGrungeL.w / 2, cardCy = redGrungeL.y + redGrungeL.h / 2;
+        ctx.save();
+        try {
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(s, s);
+          ctx.translate(-cardCx, -cardCy);
+          paintRedGrunge(redGrungeL, textFs);
+          let y = 1080 / 2 - blockH / 2 + lineHeight / 2;
+          for (let li = 0; li < lines.length; li++) {
+            const line = lines[li];
+            const lw = lineWidth(line);
+            const lcx = alignCx(lw, alignW, line, gaps[li], blockCx);
+            const visLw = lw + gaps[li] * Math.max(0, line.split(' ').filter((w) => w !== '').length - 1);
+            lineJustifyGap = gaps[li];
+            STYLE_PAINT.redgrunge(line, lcx, y, visLw, textFs);
+            y += lineHeight;
+          }
+        } finally {
+          ctx.restore();
+        }
+      } finally {
+        ctx = prevCtx;
+      }
+    } catch {
+      // If painting fails, fall back to the CSS approximation.
+      const span = document.createElement('span');
+      span.className = 'sample-redgrunge';
+      span.textContent = tr('متن شما');
+      cv.replaceWith(span);
+    }
+  }
+}
+function paintSlateScallopSamples() {
+  for (const cv of document.querySelectorAll('#stylePicker canvas.sample-canvas-slatescallop')) {
+    try {
+      const sctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      sctx.clearRect(0, 0, W, H);
+      const prevCtx = ctx;
+      ctx = sctx;
+      try {
+        ctx.textBaseline = 'middle';
+        // The sample text, laid out exactly like draw() does it: the
+        // band scales with the rail, like the body text.
+        const textFs = state.size;
+        ctx.font = `${state.weight} ${textFs}px ${fontFamily()}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${state.letterSpacing}px`;
+        const lineRanges = wrapLineRanges(tr('متن شما'), 1080 - 160);
+        const lines = lineRanges.map((r) => r.text);
+        const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
+        const blockH = lines.length * lineHeight;
+        const maxLw = Math.max(0, ...lines.map((l) => lineWidth(l)));
+        const gaps = lineRanges.map((lr, li) => justifyGap(lines[li], lineWidth(lines[li]), maxLw));
+        const slateScallopL = slateScallopLayout(textFs, maxLw, blockH, lineHeight, 1080, 540);
+        const blockCx = 540 + slateScallopL.blockShift;
+        // The sample's text aligns inside the band too (same alignW
+        // rule as draw()).
+        const alignW = slateScallopL.w - slateScallopL.padLeft - slateScallopL.padRight;
+        // Fit the whole band INTO the sample canvas, centred, keeping
+        // the aspect — a uniform scale, so nothing is squashed. The
+        // band has no offset shadow copy, so the fit counts only the
+        // band itself.
+        const s = Math.min(W / slateScallopL.w, H / slateScallopL.h);
+        const cardCx = slateScallopL.x + slateScallopL.w / 2, cardCy = slateScallopL.y + slateScallopL.h / 2;
+        ctx.save();
+        try {
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(s, s);
+          ctx.translate(-cardCx, -cardCy);
+          paintSlateScallop(slateScallopL, textFs);
+          let y = 1080 / 2 - blockH / 2 + lineHeight / 2;
+          for (let li = 0; li < lines.length; li++) {
+            const line = lines[li];
+            const lw = lineWidth(line);
+            const lcx = alignCx(lw, alignW, line, gaps[li], blockCx);
+            const visLw = lw + gaps[li] * Math.max(0, line.split(' ').filter((w) => w !== '').length - 1);
+            lineJustifyGap = gaps[li];
+            STYLE_PAINT.slatescallop(line, lcx, y, visLw, textFs);
+            y += lineHeight;
+          }
+        } finally {
+          ctx.restore();
+        }
+      } finally {
+        ctx = prevCtx;
+      }
+    } catch {
+      // If painting fails, fall back to the CSS approximation.
+      const span = document.createElement('span');
+      span.className = 'sample-slatescallop';
       span.textContent = tr('متن شما');
       cv.replaceWith(span);
     }

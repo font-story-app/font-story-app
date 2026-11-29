@@ -595,6 +595,12 @@ body.editing .sheet, body.editing .tabbar { display: none; }
 .pick-card .sample canvas.sample-canvas-greenbrush {
   height: 60px;
 }
+.pick-card .sample canvas.sample-canvas-redgrunge {
+  height: 60px;
+}
+.pick-card .sample canvas.sample-canvas-slatescallop {
+  height: 60px;
+}
 .pick-card .name { display: block; font-size: 12px; margin-top: 4px; color: rgba(255,255,255,0.85); }
 /* Font filter pills next to the «فونت» heading */
 .font-filters { display: flex; gap: 6px; }
@@ -776,6 +782,8 @@ body.editing .sheet, body.editing .tabbar { display: none; }
 .sample-redbrush { background: #ff3b24; color: #fff; border-radius: 4px; padding: 0 10px; }
 .sample-purplezigzag { background: #6b32b8; color: #fff; border-radius: 4px; padding: 0 10px; }
 .sample-greenbrush { background: #1d5939; color: #fff; border-radius: 4px; padding: 0 10px; }
+.sample-redgrunge { background: #b51217; color: #fff; border-radius: 4px; padding: 0 10px; }
+.sample-slatescallop { background: #3d5c6e; color: #fff; border-radius: 4px; padding: 0 10px; }
 /* Dry-brush preview fallback (used only if the canvas paint fails). */
 .sample-brushstroke { background: #241e5a; color: #fff; border-radius: 4px; padding: 0 10px; }
 
