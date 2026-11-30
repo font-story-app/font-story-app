@@ -50,6 +50,10 @@
 @font-face { font-family: 'Kalameh'; src: url('fonts/Kalameh-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 @font-face { font-family: 'Kalameh'; src: url('fonts/Kalameh-Black.woff2') format('woff2'); font-weight: 900; font-display: swap; }
 @font-face { font-family: 'IRAN'; src: url('fonts/IRAN-Black.woff2') format('woff2'); font-weight: 900; font-display: swap; }
+@font-face { font-family: 'ZahraRoosta'; src: url('fonts/Roosta-Regular.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Anjoman Max'; src: url('fonts/Anjoman-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Anjoman Max'; src: url('fonts/Anjoman-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Anjoman Max'; src: url('fonts/Anjoman-Black.woff2') format('woff2'); font-weight: 900; font-display: swap; }
 @font-face { font-family: 'Dastkhat'; src: url('fonts/Dastkhat-Variable.woff2') format('woff2-variations'); font-weight: 100 900; font-display: swap; }
 
 :root {

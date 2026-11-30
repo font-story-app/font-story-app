@@ -3,7 +3,7 @@ import { designs } from '../schema.js';
 import { ensureUser } from '../lib/users.js';
 import { GOOGLE_FONT_IDS } from '../lib/google-fonts.js';
 
-const ALLOWED_FONTS = ['Vazir', 'IRANYekanXNoEn', 'IRAN', 'YekanBakh', 'Vazirmatn', 'Lalezar', 'Estedad', 'Parastoo', 'Amiri', 'Shabnam', 'Sahel', 'Samim', 'Gandom', 'SGKara', 'MolsaqArabic', 'Dastkhat', 'Dana', 'Didar', 'IranSansX', 'Kaaf', 'TitrStancil', 'Hoda', 'Dorandis', 'Mahboubeh', 'IRANRounded', 'IRANSharp', 'TitrZebr', 'Kamva', 'Kharazmi', 'Liana', 'Hasti', 'Hafez', 'Pofak', 'Sin', 'Kalameh', ...GOOGLE_FONT_IDS];
+const ALLOWED_FONTS = ['Vazir', 'IRANYekanXNoEn', 'IRAN', 'YekanBakh', 'Vazirmatn', 'Lalezar', 'Estedad', 'Parastoo', 'Amiri', 'Shabnam', 'Sahel', 'Samim', 'Gandom', 'SGKara', 'MolsaqArabic', 'Dastkhat', 'Dana', 'Didar', 'IranSansX', 'Kaaf', 'TitrStancil', 'Hoda', 'Dorandis', 'Mahboubeh', 'IRANRounded', 'IRANSharp', 'TitrZebr', 'Kamva', 'Kharazmi', 'Liana', 'Hasti', 'Hafez', 'Pofak', 'Sin', 'Kalameh', 'Roosta', 'Anjoman', ...GOOGLE_FONT_IDS];
 // Imported fonts use ids like `custom-<8 hex>` (SHA-256 of the file
 // bytes) — accept that shape as well as the built-in list, so designs
 // saved with a user's own font keep their font id. The file itself
