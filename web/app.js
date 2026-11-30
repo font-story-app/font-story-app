@@ -147,6 +147,7 @@ const STYLES = [
   { id: 'bluepill', label: 'دکمه کپسولی آبی' },
   { id: 'greenpill', label: 'دکمه کپسولی سبز' },
   { id: 'cartoonglossy', label: 'دکمه کارتونی براق' },
+  { id: 'pinkbanner', label: 'بنر صورتی مورب' },
 ];
 
 const COLORS = ['#FFFFFF', '#1F2421', '#E6483F', '#F4D93E', '#3FA98A', '#2E7DD1',
@@ -945,6 +946,32 @@ const STYLE_CONTROLS = {
     { key: 'cartoonglossyBottomC', label: 'رنگ پایین', type: 'color', def: '#ff7610' },
     { key: 'cartoonglossyOutlineC', label: 'رنگ خط دور', type: 'color', def: '#590c18' },
     { key: 'cartoonglossyStroke', label: 'ضخامت خط دور', type: 'range', min: 0, max: 40, step: 1, def: 24, unit: '٪' },
+    { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
+    { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
+  ],
+  // Pink slanted banner (Reza, 2026-11-29 — his
+  // createPinkSlantedBanner code): a pink trapezoid with a slanted
+  // top edge (left shorter, right taller), a glossy lighter top
+  // half, a magenta 3D bottom lip and a white highlight line
+  // parallel to the top slope; white text with a thick dark-magenta
+  // outline (0.2em, the two-layer stroke + fill pattern). The
+  // trapezoid is his SVG path (rounded polygon, verbatim) painted
+  // on canvas via Path2D; the SVG drop-shadow filter is a canvas
+  // shadow. Pads are his max-clamp wrapper padding expressed as %
+  // of the 110px rail font (38px top, 28px bottom, 66px sides).
+  // The Persian label «بنر صورتی مورب» is my translation of his
+  // function name — he did not give a Persian name for it.
+  pinkbanner: [
+    { key: 'pinkBannerCardW', label: 'عرض کادر', type: 'range', min: 0, max: 900, step: 1, def: 0, unit: 'px' },
+    { key: 'pinkBannerCardH', label: 'ارتفاع کادر', type: 'range', min: 0, max: 800, step: 1, def: 0, unit: 'px' },
+    { key: 'pinkBannerPadTop', label: 'فاصله بالا', type: 'range', min: 0, max: 150, step: 1, def: 35, unit: '٪', editable: true },
+    { key: 'pinkBannerPadBottom', label: 'فاصله پایین', type: 'range', min: 0, max: 150, step: 1, def: 25, unit: '٪', editable: true },
+    { key: 'pinkBannerPadRight', label: 'فاصله راست', type: 'range', min: 0, max: 150, step: 1, def: 60, unit: '٪', editable: true },
+    { key: 'pinkBannerPadLeft', label: 'فاصله چپ', type: 'range', min: 0, max: 150, step: 1, def: 60, unit: '٪', editable: true },
+    { key: 'pinkBannerBodyC', label: 'رنگ بدنه', type: 'color', def: '#ff77b3' },
+    { key: 'pinkBannerLipC', label: 'رنگ لبه', type: 'color', def: '#ff2985' },
+    { key: 'pinkBannerOutlineC', label: 'رنگ خط دور', type: 'color', def: '#a32764' },
+    { key: 'pinkBannerStroke', label: 'ضخامت خط دور', type: 'range', min: 0, max: 40, step: 1, def: 20, unit: '٪' },
     { key: 'lineGap', label: 'فاصله خطوط', type: 'range', min: 0, max: 80, step: 1, def: 0, unit: '٪' },
     { key: 'wordSpacing', label: 'فاصله کلمات', type: 'range', min: 0, max: 60, step: 1, def: 0, unit: 'px' },
   ],
@@ -3643,6 +3670,19 @@ const STYLE_PAINT = {
     // his white. The same outline colour drives the border too.
     const outline = sp('cartoonglossyOutlineC') ?? '#590c18';
     strokeWords(line, cx, y, outline, fs * (sp('cartoonglossyStroke') ?? 24) / 100);
+    ctx.fillStyle = state.colorTouched ? state.color : '#ffffff';
+    drawWords(line, cx, y);
+  },
+  pinkbanner: (line, cx, y, lw, fs) => {
+    // His two-layer text (Reza 2026-11-29 — his
+    // createPinkSlantedBanner code): a thick outline-coloured
+    // stroke underneath (his WebkitTextStroke 0.2em, the text is
+    // NOT rotated — horizontal, parallel to the bottom edge),
+    // then the pure white fill on top. The stroke width is his
+    // 0.2em = 20% of fs (a knob). The colour tab wins for the fill
+    // once picked, else his white.
+    const outline = sp('pinkBannerOutlineC') ?? '#a32764';
+    strokeWords(line, cx, y, outline, fs * (sp('pinkBannerStroke') ?? 20) / 100);
     ctx.fillStyle = state.colorTouched ? state.color : '#ffffff';
     drawWords(line, cx, y);
   },
@@ -11234,6 +11274,129 @@ function paintCartoonGlossy(l, fs) {
   ctx.restore();
 }
 
+// His mixHex (Reza 2026-11-29 — his createPinkSlantedBanner code,
+// verbatim): blends two hex colours by weight (0 = all A, 1 = all
+// B); returns an rgb() string (never feed it to hexToRgba — that
+// parses hex only).
+function pinkBannerMix(hexA, hexB, weight = 0.25) {
+  const a = hexA.replace('#', '');
+  const b = hexB.replace('#', '');
+  if (a.length !== 6 || b.length !== 6) return hexA;
+  const r = Math.round(parseInt(a.slice(0, 2), 16) * (1 - weight) + parseInt(b.slice(0, 2), 16) * weight);
+  const g = Math.round(parseInt(a.slice(2, 4), 16) * (1 - weight) + parseInt(b.slice(2, 4), 16) * weight);
+  const bl = Math.round(parseInt(a.slice(4, 6), 16) * (1 - weight) + parseInt(b.slice(4, 6), 16) * weight);
+  return `rgb(${r}, ${g}, ${bl})`;
+}
+// His buildRoundedPolygonPath (Reza 2026-11-29 — his
+// createPinkSlantedBanner code, verbatim): an SVG path string for
+// a polygon with uniformly rounded corners, used here as a canvas
+// Path2D (the trapezoid's shape).
+function pinkBannerRoundedPath(points, radius) {
+  const n = points.length;
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const prev = points[(i - 1 + n) % n];
+    const curr = points[i];
+    const next = points[(i + 1) % n];
+    const dx1 = prev.x - curr.x;
+    const dy1 = prev.y - curr.y;
+    const len1 = Math.hypot(dx1, dy1) || 1;
+    const dx2 = next.x - curr.x;
+    const dy2 = next.y - curr.y;
+    const len2 = Math.hypot(dx2, dy2) || 1;
+    const r = Math.min(radius, len1 / 2, len2 / 2);
+    const pStart = { x: curr.x + (dx1 / len1) * r, y: curr.y + (dy1 / len1) * r };
+    const pEnd = { x: curr.x + (dx2 / len2) * r, y: curr.y + (dy2 / len2) * r };
+    d += (i === 0 ? `M ${pStart.x.toFixed(2)} ${pStart.y.toFixed(2)}` : ` L ${pStart.x.toFixed(2)} ${pStart.y.toFixed(2)}`);
+    d += ` Q ${curr.x.toFixed(2)} ${curr.y.toFixed(2)} ${pEnd.x.toFixed(2)} ${pEnd.y.toFixed(2)}`;
+  }
+  return d + ' Z';
+}
+// The wrap cap (the cartoonGlossyWrapWidth pattern): the text wraps
+// at the max box width (1026) minus the side pads — so a long text
+// never pokes past the banner's sides. No border on this style.
+function pinkBannerWrapWidth() {
+  const fs = state.size;
+  const mL = Math.max(0, sp('pinkBannerPadLeft') ?? 60) / 100 * fs;
+  const mR = Math.max(0, sp('pinkBannerPadRight') ?? 60) / 100 * fs;
+  return Math.max(40, 1026 - mL - mR);
+}
+function pinkBannerLayout(fs, maxLw, blockH, lineHeight, h, cx) {
+  const mL = Math.max(0, sp('pinkBannerPadLeft') ?? 60) / 100 * fs;
+  const mR = Math.max(0, sp('pinkBannerPadRight') ?? 60) / 100 * fs;
+  const mT = Math.max(0, sp('pinkBannerPadTop') ?? 35) / 100 * fs;
+  const mB = Math.max(0, sp('pinkBannerPadBottom') ?? 25) / 100 * fs;
+  const extraH = Math.max(0, (sp('pinkBannerCardH') ?? 0) - (blockH + mT + mB));
+  const hh = blockH + mT + mB + extraH;
+  const w = Math.min(Math.max(maxLw + mL + mR, sp('pinkBannerCardW')), 1026);
+  const effPadTop = mT + extraH / 2;
+  const effPadBottom = mB + extraH / 2;
+  const blockShift = (mL - mR) / 2;
+  return {
+    x: cx - w / 2, y: h / 2 - blockH / 2 - effPadTop, w, h: hh,
+    faceX: cx - w / 2, faceY: h / 2 - blockH / 2 - effPadTop,
+    faceW: w, faceH: hh,
+    padX: (mL + mR) / 2, padLeft: mL, padRight: mR,
+    padTop: effPadTop, padBottom: effPadBottom, blockShift,
+  };
+}
+function paintPinkBanner(l, fs) {
+  const bodyC = sp('pinkBannerBodyC') ?? '#ff77b3';
+  const lipC = sp('pinkBannerLipC') ?? '#ff2985';
+  const glossC = pinkBannerMix(bodyC, '#ffffff', 0.22);
+  const w = l.w, h = l.h;
+  // His trapezoid (updateGeometry, verbatim fractions): the top
+  // edge slopes — left shorter, right taller — with a small side
+  // lean and rounded corners.
+  const leftTopY = h * 0.24;
+  const sideLean = Math.min(w * 0.018, 10);
+  const cornerRadius = Math.min(h * 0.22, 34);
+  const pts = [
+    { x: 0, y: leftTopY },
+    { x: w, y: 0 },
+    { x: w - sideLean, y: h },
+    { x: sideLean, y: h },
+  ];
+  const d = pinkBannerRoundedPath(pts, cornerRadius);
+  // 1) Body, with his soft drop shadow (his SVG filter
+  // drop-shadow(0 12px 16px rgba(95,0,65,0.34))). The shadow lives
+  // in its own save/restore so it never touches the inner fills.
+  ctx.save();
+  ctx.translate(l.x, l.y);
+  ctx.shadowColor = 'rgba(95, 0, 65, 0.34)';
+  ctx.shadowOffsetY = 12;
+  ctx.shadowBlur = 16;
+  ctx.fillStyle = bodyC;
+  ctx.fill(new Path2D(d));
+  ctx.restore();
+  // 2) Inside the trapezoid: the glossy lighter top half (56%),
+  // the magenta 3D bottom lip (12.5%, +2px like his rect), and
+  // the white highlight line parallel to the top slope.
+  ctx.save();
+  ctx.translate(l.x, l.y);
+  ctx.clip(new Path2D(d));
+  ctx.fillStyle = glossC;
+  ctx.fillRect(0, 0, w, h * 0.56);
+  const lipH = Math.max(8, h * 0.125);
+  ctx.fillStyle = lipC;
+  ctx.fillRect(0, h - lipH, w, lipH + 2);
+  const insetX = Math.max(24, cornerRadius * 1.05);
+  const offsetY = Math.max(10, h * 0.115);
+  const slope = (0 - leftTopY) / w;
+  const x1 = insetX;
+  const y1 = leftTopY + slope * x1 + offsetY;
+  const x2 = w - insetX;
+  const y2 = leftTopY + slope * x2 + offsetY;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+  ctx.lineWidth = Math.max(4, h * 0.044);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.restore();
+}
+
 // The quotes frame layout (Reza 2026-11-23 — his createQuoteFrameStyle
 // code): a teal rounded frame drawn as TWO stroked paths (not a closed
 // rect) with a gap in the top edge and a gap in the bottom edge, a pair
@@ -11424,7 +11587,7 @@ function draw() {
   // Angular bubble: the text wraps inside the white body (see
   // angularWrapWidth) — the body is only 0.6258 of the box, so a
   // line wrapped at the canvas width would outgrow it.
-  const wrapWidth = quoteRef ? quoteRef.refMaxLw : state.style === 'angularbubble' ? angularWrapWidth() : state.style === 'handbubble' ? handWrapWidth() : state.style === 'sketchframe' ? sketchWrapWidth() : state.style === 'glossypill' ? glossyWrapWidth() : state.style === 'doodle' ? doodleWrapWidth() : state.style === 'tornpaper' ? tornWrapWidth() : state.style === 'askcard' ? askWrapWidth() : state.style === 'cartoon3dbutton' ? cartoonWrapWidth() : state.style === 'bluepill' ? bluePillWrapWidth() : state.style === 'greenpill' ? greenPillWrapWidth() : state.style === 'cartoonglossy' ? cartoonGlossyWrapWidth() : maxWidth;
+  const wrapWidth = quoteRef ? quoteRef.refMaxLw : state.style === 'angularbubble' ? angularWrapWidth() : state.style === 'handbubble' ? handWrapWidth() : state.style === 'sketchframe' ? sketchWrapWidth() : state.style === 'glossypill' ? glossyWrapWidth() : state.style === 'doodle' ? doodleWrapWidth() : state.style === 'tornpaper' ? tornWrapWidth() : state.style === 'askcard' ? askWrapWidth() : state.style === 'cartoon3dbutton' ? cartoonWrapWidth() : state.style === 'bluepill' ? bluePillWrapWidth() : state.style === 'greenpill' ? greenPillWrapWidth() : state.style === 'cartoonglossy' ? cartoonGlossyWrapWidth() : state.style === 'pinkbanner' ? pinkBannerWrapWidth() : maxWidth;
   const lineRanges = wrapLineRanges(state.text || '…', wrapWidth);
   const lines = lineRanges.map((r) => r.text);
   const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
@@ -11667,6 +11830,7 @@ function draw() {
   const bluePillL = state.style === 'bluepill' ? bluePillLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const greenPillL = state.style === 'greenpill' ? greenPillLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   const cartoonGlossyL = state.style === 'cartoonglossy' ? cartoonGlossyLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
+  const pinkBannerL = state.style === 'pinkbanner' ? pinkBannerLayout(textFs, maxLw, blockH, lineHeight, h, cx) : null;
   // The quotes frame is a fixed card (see quoteRefLayout): sized from
   // the reference text width and the taller of the reference / current
   // block height, so the sliders never move it — only the text inside
@@ -11677,7 +11841,7 @@ function draw() {
     const L = quoteFrameLayout(QUOTE_REF_FS, quoteRef.refMaxLw, Math.max(quoteRef.refBlockH, blockH));
     return { L, w: L.bw, h: L.bh, padX: L.framePadX, blockShift: 0, y: h / 2 - L.bh / 2, x: cx - L.bw / 2 };
   })() : null;
-  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || overlapL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || doodleL || tornpaperL || askcardL || cartoonL || bluePillL || greenPillL || cartoonGlossyL || quotesL;
+  const frameL = tweetL || noteL || messageL || pinL || musicL || pinkFrameL || bellL || heartsL || doubleFrameL || msgnotifL || stitchedL || sewingpinL || spiralL || windowcardL || splitwindowL || macwindowL || heartL || glassnotifL || typedL || cornerL || metallicL || floatShadowL || glowframeL || cornerGlowL || vibrantL || glossyL || gradShadowL || shinyGoldL || liftedShadowL || centerDropL || sheenRibbonL || emeraldL || sharpL || slantQuoteL || brushQuoteL || doubleLineL || overlapL || yellowBarsL || gradbarsL || sidelineL || msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || doodleL || tornpaperL || askcardL || cartoonL || bluePillL || greenPillL || cartoonGlossyL || pinkBannerL || quotesL;
   // Box styles (squarebox/lightbox/gradline) have no frame layout:
   // their side pads are read here so the text centres in the box's
   // inner width, and the box paint below reuses them.
@@ -11690,7 +11854,7 @@ function draw() {
   // itself stays centred). alignW is maxLw for every other style, so
   // the three call sites below (line anchor, caret, editor) are
   // unchanged for them.
-  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || doodleL || tornpaperL || askcardL || cartoonL || bluePillL || greenPillL || cartoonGlossyL || quotesL;
+  const bubbleL = msgbubbleL || dropbubbleL || comicBubbleL || comicBubble2L || ovalBubbleL || curvedOvalL || angularBubbleL || pixelBubbleL || handBubbleL || asyPixelBubbleL || widePixelBubbleL || brushL || blueBrushL || redBrushL || purpleZigzagL || greenBrushL || redGrungeL || oliveSplatterL || tealMarkerL || slateScallopL || sketchframeL || glossypillL || doodleL || tornpaperL || askcardL || cartoonL || bluePillL || greenPillL || cartoonGlossyL || pinkBannerL || quotesL;
   const alignW = bubbleL ? bubbleL.w - (bubbleL.padLeft ?? bubbleL.padX) - (bubbleL.padRight ?? bubbleL.padX) : maxLw;
   lastBlock = {
     cx, cy: frameL ? frameL.y + frameL.h / 2 : h / 2,
@@ -11972,6 +12136,7 @@ function draw() {
   if (bluePillL) paintBluePill(bluePillL, textFs);
   if (greenPillL) paintGreenPill(greenPillL, textFs);
   if (cartoonGlossyL) paintCartoonGlossy(cartoonGlossyL, textFs);
+  if (pinkBannerL) paintPinkBanner(pinkBannerL, textFs);
 
   // Re-assert the text font state before painting the lines: the card
   // paints above may change ctx.font for their chrome (the glass
@@ -12136,7 +12301,7 @@ function syncEditorLayout(fontSize, lineHeight, blockH, maxLw, shift = 0) {
 function redraw() {
   // Wait for webfonts so the canvas uses the real font, not a fallback.
   if (document.fonts?.load) {
-    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintOliveSplatterSamples(); paintTealMarkerSamples(); paintSlateScallopSamples(); paintSketchFrameSamples(); paintGlossyPillSamples(); paintDoodleSamples(); paintTornPaperSamples(); paintAskCardSamples(); paintCartoonButtonSamples(); paintBluePillSamples(); paintGreenPillSamples(); paintCartoonGlossySamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintOverlapPillSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
+    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintOliveSplatterSamples(); paintTealMarkerSamples(); paintSlateScallopSamples(); paintSketchFrameSamples(); paintGlossyPillSamples(); paintDoodleSamples(); paintTornPaperSamples(); paintAskCardSamples(); paintCartoonButtonSamples(); paintBluePillSamples(); paintGreenPillSamples(); paintCartoonGlossySamples(); paintPinkBannerSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintOverlapPillSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
   }
   draw();
   paintStickerSamples();
@@ -12173,6 +12338,7 @@ function redraw() {
   paintBluePillSamples();
   paintGreenPillSamples();
   paintCartoonGlossySamples();
+  paintPinkBannerSamples();
   paintBrushSamples();
   paintQuotesSamples();
   paintPinSamples();
@@ -12769,6 +12935,7 @@ function buildStylePicker() {
       if (item.id === 'bluepill') return '<canvas class="sample-canvas sample-canvas-bluepill" width="190" height="120"></canvas>';
       if (item.id === 'greenpill') return '<canvas class="sample-canvas sample-canvas-greenpill" width="190" height="120"></canvas>';
       if (item.id === 'cartoonglossy') return '<canvas class="sample-canvas sample-canvas-cartoonglossy" width="190" height="120"></canvas>';
+      if (item.id === 'pinkbanner') return '<canvas class="sample-canvas sample-canvas-pinkbanner" width="190" height="120"></canvas>';
       if (item.id === 'pin') return '<canvas class="sample-canvas sample-canvas-pin" width="190" height="120"></canvas>';
       if (item.id === 'music') return '<canvas class="sample-canvas sample-canvas-music" width="190" height="120"></canvas>';
       if (item.id === 'frame') return '<canvas class="sample-canvas sample-canvas-frame" width="190" height="120"></canvas>';
@@ -17665,6 +17832,74 @@ function paintCartoonGlossySamples() {
       // If painting fails, fall back to the CSS approximation.
       const span = document.createElement('span');
       span.className = 'sample-cartoonglossy';
+      span.textContent = tr('متن شما');
+      cv.replaceWith(span);
+    }
+  }
+}
+
+function paintPinkBannerSamples() {
+  for (const cv of document.querySelectorAll('#stylePicker canvas.sample-canvas-pinkbanner')) {
+    try {
+      const sctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      sctx.clearRect(0, 0, W, H);
+      const prevCtx = ctx;
+      ctx = sctx;
+      try {
+        ctx.textBaseline = 'middle';
+        // The sample text, laid out exactly like draw() does it:
+        // the banner scales with the rail, like the body text.
+        // The text wraps at pinkBannerWrapWidth() (the max box
+        // width minus the side pads), not at the full maxWidth —
+        // otherwise it would poke past the banner's sides in the
+        // miniature.
+        const textFs = state.size;
+        ctx.font = `${state.weight} ${textFs}px ${fontFamily()}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${state.letterSpacing}px`;
+        const lineRanges = wrapLineRanges(tr('متن شما'), pinkBannerWrapWidth());
+        const lines = lineRanges.map((r) => r.text);
+        const lineHeight = textFs * state.lineHeight + styleLineGapPx(textFs);
+        const blockH = lines.length * lineHeight;
+        const maxLw = Math.max(0, ...lines.map((l) => lineWidth(l)));
+        const gaps = lineRanges.map((lr, li) => justifyGap(lines[li], lineWidth(lines[li]), maxLw));
+        const pinkBannerL = pinkBannerLayout(textFs, maxLw, blockH, lineHeight, 1080, 540);
+        const blockCx = 540 + pinkBannerL.blockShift;
+        // The sample's text aligns inside the banner too (same
+        // alignW rule as draw()).
+        const alignW = pinkBannerL.w - pinkBannerL.padLeft - pinkBannerL.padRight;
+        // Fit the whole banner INTO the sample canvas, centred,
+        // keeping the aspect — a uniform scale, so nothing is
+        // squashed. The soft drop shadow may clip at the edge;
+        // the banner itself is fully visible.
+        const s = Math.min(W / pinkBannerL.w, H / pinkBannerL.h);
+        const cardCx = pinkBannerL.x + pinkBannerL.w / 2, cardCy = pinkBannerL.y + pinkBannerL.h / 2;
+        ctx.save();
+        try {
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(s, s);
+          ctx.translate(-cardCx, -cardCy);
+          paintPinkBanner(pinkBannerL, textFs);
+          let y = 1080 / 2 - blockH / 2 + lineHeight / 2;
+          for (let li = 0; li < lines.length; li++) {
+            const line = lines[li];
+            const lw = lineWidth(line);
+            const lcx = alignCx(lw, alignW, line, gaps[li], blockCx);
+            const visLw = lw + gaps[li] * Math.max(0, line.split(' ').filter((w) => w !== '').length - 1);
+            lineJustifyGap = gaps[li];
+            STYLE_PAINT.pinkbanner(line, lcx, y, visLw, textFs);
+            y += lineHeight;
+          }
+        } finally {
+          ctx.restore();
+        }
+      } finally {
+        ctx = prevCtx;
+      }
+    } catch {
+      // If painting fails, fall back to the CSS approximation.
+      const span = document.createElement('span');
+      span.className = 'sample-pinkbanner';
       span.textContent = tr('متن شما');
       cv.replaceWith(span);
     }
