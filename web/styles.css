@@ -31,18 +31,18 @@
 @font-face { font-family: 'Didar'; src: url('fonts/Didar-Black.woff2') format('woff2'); font-weight: 900; font-display: swap; }
 @font-face { font-family: 'IRANSansX'; src: url('fonts/IranSansX-Variable.woff2') format('woff2-variations'); font-weight: 100 1000; font-display: swap; }
 @font-face { font-family: 'Kaaf'; src: url('fonts/Kaaf-Black.woff2') format('woff2'); font-weight: 900; font-display: swap; }
-@font-face { font-family: 'TitrStancil'; src: url('fonts/TitrStancil-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Hoda'; src: url('fonts/Hoda-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'IRANDorandis'; src: url('fonts/IRANDorandis-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'TitrStancil'; src: url('fonts/TitrStancil-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Hoda'; src: url('fonts/Hoda-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'IRANDorandis'; src: url('fonts/IRANDorandis-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'Mahboubeh'; src: url('fonts/Mahboubeh-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'IRAN Rounded'; src: url('fonts/IRANRounded-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'IRAN Rounded'; src: url('fonts/IRANRounded-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'IRANSharp'; src: url('fonts/IRANSharp-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'IRANSharp'; src: url('fonts/IRANSharp-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
-@font-face { font-family: 'TitrZebr'; src: url('fonts/TitrZebr-Regular.woff2') format('woff2'); font-weight: 700; font-display: swap; }
-@font-face { font-family: 'Kamva'; src: url('fonts/Kamva-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'IRAN Kharazmi'; src: url('fonts/Kharazmi-Regular.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'TitrZebr'; src: url('fonts/TitrZebr-Regular.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Kamva'; src: url('fonts/Kamva-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'IRAN Kharazmi'; src: url('fonts/Kharazmi-Regular.ttf') format('truetype'); font-weight: 700; font-display: swap; }
 @font-face { font-family: 'Liana'; src: url('fonts/Liana-Variable.woff2') format('woff2-variations'); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: 'Hasti'; src: url('fonts/Hasti-Regular.woff2') format('woff2'); font-weight: 900; font-display: swap; }
+@font-face { font-family: 'Hasti'; src: url('fonts/Hasti-Regular.ttf') format('truetype'); font-weight: 900; font-display: swap; }
 @font-face { font-family: 'Hafez'; src: url('fonts/Hafez-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'Pofak'; src: url('fonts/Pofak-Variable.woff2') format('woff2-variations'); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: 'Sin'; src: url('fonts/Sin-Regular.woff2') format('woff2'); font-weight: 900; font-display: swap; }
@@ -131,7 +131,7 @@ body {
 .done-btn:disabled { opacity: 0.45; }
 .brand { flex: 1; display: flex; align-items: center; justify-content: center; }
 .brand-title {
-  font-family: 'Yekan Bakh NoEn', 'Vazir', sans-serif;
+  font-family: 'Liana', 'Yekan Bakh NoEn', 'Vazir', sans-serif;
   font-weight: 900;
   font-size: 21px;
   line-height: 1;

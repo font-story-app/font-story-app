@@ -12324,12 +12324,12 @@ function syncEditorLayout(fontSize, lineHeight, blockH, maxLw, shift = 0) {
   s.transformOrigin = `${canvas.clientWidth / 2 - 80 * scale}px ${canvas.clientHeight / 2}px`;
 }
 
-function redraw() {
-  // Wait for webfonts so the canvas uses the real font, not a fallback.
-  if (document.fonts?.load) {
-    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintStickerSamples(); paintPastilleSamples(); paintUnderlineSamples(); paintTweetSamples(); paintNoteSamples(); paintMessageSamples(); paintMsgbubbleSamples(); paintDropbubbleSamples(); paintComicBubbleSamples(); paintComicBubble2Samples(); paintOvalBubbleSamples(); paintCurvedOvalSamples(); paintAngularBubbleSamples(); paintPixelBubbleSamples(); paintHandBubbleSamples(); paintAsyPixelBubbleSamples(); paintWidePixelBubbleSamples(); paintBlueBrushSamples(); paintRedBrushSamples(); paintPurpleZigzagSamples(); paintGreenBrushSamples(); paintRedGrungeSamples(); paintOliveSplatterSamples(); paintTealMarkerSamples(); paintSlateScallopSamples(); paintSketchFrameSamples(); paintGlossyPillSamples(); paintDoodleSamples(); paintTornPaperSamples(); paintAskCardSamples(); paintCartoonButtonSamples(); paintBluePillSamples(); paintGreenPillSamples(); paintCartoonGlossySamples(); paintPinkBannerSamples(); paintBrushSamples(); paintQuotesSamples(); paintPinSamples(); paintMusicSamples(); paintFrameSamples(); paintBellSamples(); paintHeartsSamples(); paintDoubleFrameSamples(); paintMsgnotifSamples(); paintStitchedSamples(); paintSewingPinSamples(); paintSpiralSamples(); paintWindowCardSamples(); paintSplitWindowCardSamples(); paintMacWindowCardSamples(); paintHeartCardSamples(); paintGlassNotifCardSamples(); paintTypedCardSamples(); paintCornerCardSamples(); paintMetallicSamples(); paintFloatShadowSamples(); paintGlowframeSamples(); paintCornerGlowSamples(); paintVibrantSamples(); paintGlossySamples(); paintGradShadowSamples(); paintFadingSamples(); paintShinyGoldSamples(); paintLiftedShadowSamples(); paintCenterDropSamples(); paintSheenRibbonSamples(); paintEmeraldGradientSamples(); paintSharpHighlightSamples(); paintGlassOutlineSamples(); paintLayeredGoldSamples(); paintMetallicGoldSamples(); paintNeonGlowSamples(); paintSlantQuoteCardSamples(); paintBrushQuoteSamples(); paintDoubleLineSamples(); paintOverlapPillSamples(); paintYellowBarsSamples(); paintGradbarsSamples(); paintSidelineSamples(); });
-  }
-  draw();
+let samplePaintTimer = null;
+// Style miniatures repaint on a short delay: the main canvas updates
+// instantly on every change, but repainting ~80 miniature canvases with
+// a heavy hand-drawn font (Kamva, TitrZebr, ...) pegs a phone CPU, so
+// rapid taps collapse into a single repaint 300ms after the last one.
+function paintAllSamples() {
   paintStickerSamples();
   paintPastilleSamples();
   paintUnderlineSamples();
@@ -12409,6 +12409,18 @@ function redraw() {
   paintYellowBarsSamples();
   paintGradbarsSamples();
   paintSidelineSamples();
+}
+function paintSamplesSoon() {
+  clearTimeout(samplePaintTimer);
+  samplePaintTimer = setTimeout(paintAllSamples, 300);
+}
+function redraw() {
+  // Wait for webfonts so the canvas uses the real font, not a fallback.
+  if (document.fonts?.load) {
+    document.fonts.load(`${state.weight} ${state.size}px ${fontFamily()}`).catch(() => {}).finally(() => { draw(); paintSamplesSoon(); });
+  }
+  draw();
+  paintSamplesSoon();
 }
 
 // Caret blink.
