@@ -958,7 +958,7 @@ const STYLE_CONTROLS = {
   // trapezoid is his SVG path (rounded polygon, verbatim) painted
   // on canvas via Path2D; the SVG drop-shadow filter is a canvas
   // shadow. Pads are his max-clamp wrapper padding expressed as %
-  // of the 110px rail font (38px top, 28px bottom, 66px sides).
+  // of the 70px rail font (24.5px top, 17.5px bottom, 42px sides).
   // The Persian label «بنر صورتی مورب» is my translation of his
   // function name — he did not give a Persian name for it.
   pinkbanner: [
@@ -1769,7 +1769,7 @@ const state = {
   weightTouched: false,
   aspect: '1:1',
   align: 'center',
-  size: 110,
+  size: 70,
   bg: 0,
   caret: false,
   weight: 800,
@@ -10662,8 +10662,8 @@ function askLayout(fs, maxLw, blockH, lineHeight, h, cx) {
   const mR = Math.max(0, sp('askPadRight') ?? 58) / 100 * fs;
   // His inner-box vertical padding (44px at his 54.72px font) is
   // a fixed 40% of the text size, not a knob (the windowcard
-  // precedent: internal chrome pads stay fixed) — 44px at the
-  // default 110px text, exactly his 44px. (Was 80%: with the
+  // precedent: internal chrome pads stay fixed) — 28px at the
+  // new 70px default (44px at the old 110 default, exactly his 44px). (Was 80%: with the
   // tall pads the card came out square; the rectangle needs the
   // tighter box. Reza, 2026-11-29.)
   const innerPadY = 0.40 * fs;
@@ -11501,7 +11501,7 @@ function paintQuoteFrame(L, fx, fy) {
 // the frame's inner width at the current size; the frame's height only
 // grows when the text wraps to more lines than the reference layout
 // (so the text always fits inside it), and its width never changes
-// with the font. The reference is the default rail size (110).
+// with the font. The reference is a fixed 110 (the old default rail size).
 const QUOTE_REF_FS = 110;
 
 // Lay the current text out at the reference size and return the frame's
